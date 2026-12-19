@@ -15,14 +15,15 @@ export type ReviewFocus = { level: 'app' } | { level: 'group'; groupId: string }
 
 export const useReviewFocus = create<{ focus: ReviewFocus }>(() => ({ focus: { level: 'app' } }))
 
-/** the camera's glide to a box (Stage's fly-to), and a little after it: the level it lands on is
- *  the one asked for, not one read from the frames it passes on the way */
-const FLY_MS = 800
+/** every level change glides there (Stage's fly-to, ease-in-out), fitted with padding */
+export const FLY_MS = 400
+/* while it glides, and a little after: the level it lands on is the one asked for, not one read
+   from the frames it passes on the way */
 let flyingUntil = 0
 
 function flyTo(box: Box) {
-  flyingUntil = performance.now() + FLY_MS
-  useStore.getState().requestFlyToBox(box)
+  flyingUntil = performance.now() + FLY_MS + 150
+  useStore.getState().requestFlyToBox(box, FLY_MS)
 }
 
 function setFocus(focus: ReviewFocus) {
@@ -47,6 +48,29 @@ export function goTest(model: ReviewModel, testId: string) {
   if (!test) return
   setFocus({ level: 'test', testId })
   flyTo(test.box)
+}
+
+/** One level up, refitted: a test to its group, a group to the app. */
+export function goUp(model: ReviewModel) {
+  const { level, group } = focusedParts(model, useReviewFocus.getState().focus)
+  if (level === 'test' && group) goGroup(model, group.id)
+  else goApp(model)
+}
+
+export const inside = (b: Box, p: { x: number; y: number }) =>
+  p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height
+
+/** A click on the canvas at a world point. Into a group from the app; into a test row of the
+ *  group in focus; into another group from anywhere; and one level up on empty canvas or outside
+ *  the test in focus. */
+export function clickAt(model: ReviewModel, at: { x: number; y: number }) {
+  const { level, group, test } = focusedParts(model, useReviewFocus.getState().focus)
+  const hitGroup = model.groups.find((g) => inside(g.box, at))
+  if (!hitGroup) return goUp(model)
+  if (level === 'app' || hitGroup.id !== group?.id) return goGroup(model, hitGroup.id)
+  const hitTest = hitGroup.tests.find((t) => inside(t.box, at))
+  if (hitTest && hitTest.testId !== test?.testId) return goTest(model, hitTest.testId)
+  if (!hitTest && level === 'test') goUp(model)
 }
 
 /** the zoom that fits a box into the part of the stage the sidebar leaves */

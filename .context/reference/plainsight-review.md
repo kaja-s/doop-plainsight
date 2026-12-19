@@ -37,10 +37,25 @@ and each group's tests, with the box around each; doop cannot nest frames, so a 
 its frame and its tests.
 
 The review is at one level at a time (`reviewFocus.ts`): the app, a group or a test. The breadcrumb, the
-sidebar and a click on the canvas move the camera there (`requestFlyToBox`, a glide fitted to the box), and a
-hand pan or zoom that settles moves the level: a test when the zoom is near the test's fit, a group when it is
-over 0.6 of the group's, else the app. The sidebar's header holds the breadcrumb (each level above the current
-one zooms out to it) and the progress, "N of M tests accepted" with a bar.
+sidebar and a click on the canvas move the camera there (`requestFlyToBox`, a 400 ms ease-in-out glide fitted
+to the box with padding), and a hand pan or zoom that settles moves the level: a test when the zoom is near
+the test's fit, a group when it is over 0.6 of the group's, else the app. The sidebar's header holds the
+breadcrumb (each level above the current one zooms out to it) and the progress, "N of M tests accepted" with a
+bar.
+
+A click on the canvas (`clickAt`): from the app, into the group clicked; in a group, into the test row clicked,
+or into another group; on empty canvas, or outside the test in focus, one level up. Esc goes one level up too.
+
+The sidebar's body follows the level, and shows only what that level needs:
+
+- App: the app's description and a card per group (by area) with its accepted/total count.
+- Group: its title and description, "Accept all N" (the tests still to review; flagged ones stay flagged) and
+  its tests with a status dot each.
+- Test: its name and status, an "Expected result" thumbnail (the last state, its own HTML scaled down and
+  inert), the one-sentence description, Accept and Flag (a note field with Submit), Previous and Next. Accept
+  and Submit go on to the next test. "Show steps", closed at first, holds the test's text word for word from
+  its .plain file, its last step, and where the file is (`reviewActions.ts`, `reviewStates.ts`,
+  `reviewText.tsx`).
 
 ## Statuses and notes
 

@@ -594,7 +594,7 @@ export function Stage({
        it arrives would take the camera off it */
     if ('frameId' in flyTo) cameraPage.current = useStore.getState().activePageId
     const start = performance.now()
-    const DURATION = 700
+    const DURATION = ('box' in flyTo && flyTo.duration) || 700
     const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
     let raf = requestAnimationFrame(function step(now: number) {
       const k = ease(Math.min(1, (now - start) / DURATION))
