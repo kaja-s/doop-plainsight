@@ -1,4 +1,5 @@
 import { requestedStatus, isSignOff } from '../../shared/frameStatuses.ts'
+import { parseReviewNote } from '../../shared/reviewStatus.ts'
 import { AGENT_WORK_FRESH_MS, deletedAgentWork, signalsEnabled, userReaction } from '../glassray.ts'
 import { validated } from '../validated.ts'
 import { frameCreateSchema, framePatchSchema } from '../frameSchemas.ts'
@@ -143,6 +144,13 @@ export function mountFrameHistoryRoutes(app: express.Express): void {
       return res.status(400).json({ error: 'expectedUpdatedAt is required to set the reviewed version’s status' })
     const target = requestedStatus(actions.frameStatusesFor(current.canvasId), { statusId, status })
     if (!target) return res.status(400).json({ error: 'statusId must be one of this canvas’s frame statuses' })
+    /* plainsight review: a flag is a review status with the reviewer's note */
+    const note = req.body?.note === undefined ? undefined : parseReviewNote(req.body.note)
+    if (typeof note === 'object') return res.status(400).json({ error: note.error })
+    if (note !== undefined && target.category !== 'review')
+      return res.status(400).json({ error: 'a note goes with a review status (a flag)' })
+    if (note !== undefined && isActorCanvas(current.canvasId))
+      return res.status(409).json({ error: 'flag notes are not kept yet on a canvas stored in a canvas actor' })
     if (isSignOff(target.category) && actions.isFrameStreaming(current.id))
       return res.status(409).json({ error: 'Wait for the design to finish before signing it off.' })
     res.json(
@@ -151,6 +159,7 @@ export function mountFrameHistoryRoutes(app: express.Express): void {
         frameId: current.id,
         status: target,
         user: { id: req.user!.id, name: req.user!.name },
+        ...(note === undefined ? {} : { note }),
         ...versionCheck(expectedUpdatedAt),
       }),
     )

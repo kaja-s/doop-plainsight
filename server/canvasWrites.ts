@@ -165,6 +165,8 @@ export type SetApprovalCommand = ({ status: FrameStatus } | { ready: boolean }) 
   user: { id: string; name: string }
   /** the version the person reviewed: signed off only while the frame is still at it */
   ifUpdatedAt?: number
+  /** plainsight review: a flag's note, on a review status (shared/reviewStatus.ts) */
+  note?: string
 }
 
 /** An agent sets a frame's status for the person it works for
@@ -743,7 +745,7 @@ const local = {
   'restack-frames': (canvasId, command) => actions.restackFrames(canvasId, command.frames, command.actor),
   'set-approval': (_canvasId, command) =>
     'status' in command
-      ? actions.setFrameStatus(command.frameId, command.status, command.user)
+      ? actions.setFrameStatus(command.frameId, command.status, command.user, undefined, undefined, command.note)
       : actions.setFrameApproval(command.frameId, command.ready, command.user),
   'agent-approval': (_canvasId, command) =>
     actions.agentSetFrameApproval(command.frameId, command.status, command.user, command.actor),

@@ -12,8 +12,9 @@ export function useFrameStatuses(): readonly FrameStatus[] {
 
 /** Move frames to a status. Waits for server confirmation: a sign-off must
  *  never appear to succeed offline, and a frame with changes still saving or
- *  streaming is never signed off. */
-export function setFramesStatus(frames: Frame[], status: FrameStatus): Promise<void> {
+ *  streaming is never signed off. `note`: plainsight review's flag, on a review
+ *  status (shared/reviewStatus.ts). */
+export function setFramesStatus(frames: Frame[], status: FrameStatus, note?: string): Promise<void> {
   const mutation = beginMutation(frames[0]?.canvasId)
   return mutation.track(saveBatch())
 
@@ -30,7 +31,9 @@ export function setFramesStatus(frames: Frame[], status: FrameStatus): Promise<v
         continue
       }
       try {
-        const updated = await api.setFrameStatus(frame.id, status.id, frame.updatedAt)
+        const updated = await (note === undefined
+          ? api.setFrameStatus(frame.id, status.id, frame.updatedAt)
+          : api.setFrameStatus(frame.id, status.id, frame.updatedAt, note))
         if (!mutation.current()) return
         const current = useStore.getState().canvas?.frames.find((f) => f.id === frame.id)
         // A newer websocket update may arrive before this response. Keep it.

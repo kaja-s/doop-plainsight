@@ -73,6 +73,9 @@ export interface FrameApproval {
   approvedFrameUpdatedAt: number
   /** The agent that set this approval on the person's behalf, when an agent did. */
   approvedVia?: string
+  /** plainsight review: the note a reviewer left when they flagged the frame. A review status with
+   *  a note is Flagged (shared/reviewStatus.ts); a design change reopens it and keeps the note. */
+  note?: string
 }
 
 /** One entry of a frame's design history: the HTML (and size) the frame had

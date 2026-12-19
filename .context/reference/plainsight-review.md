@@ -27,3 +27,20 @@ does not is hidden.
 What stays: the frames rendering their HTML, and pan and zoom. Any press pans, frame or paper; a press that
 does not move is a click, reported at its world point to the review panel (`src/plainsight/reviewClick.ts`).
 The stage keeps room for the review bar and panel (`src/plainsight/reviewLayout.ts`).
+
+## Statuses and notes
+
+Three statuses, read from doop's own approval record (`shared/reviewStatus.ts`), so a personal canvas with
+the default statuses needs no workspace:
+
+- **To review**: the first review status (push_doop puts each new test there), or any other status that is
+  neither of the two below.
+- **Accepted**: a sign-off (approved or done), with who accepted which version.
+- **Flagged**: a review status with the reviewer's note, `FrameApproval.note` (at most 2000 characters).
+  `PUT /api/frames/:id/approval` takes `note` with a review status; the note goes with the frame's
+  approval record, and get_canvas shows it to agents. A canvas kept in a canvas actor refuses notes for now.
+
+A design change (HTML or size) reopens both: an accepted frame goes back to review as every sign-off does
+(`reopenedRecord`), and a flagged one keeps its note with `reopened: true` and reads To review again
+(`approvalAfterDesignChange`, shared/frameFields.ts). plainsight's `plainsight.py notes` reads the notes
+from get_canvas.

@@ -137,9 +137,12 @@ export function statusRecord(
   status: FrameStatus,
   statuses: readonly FrameStatus[],
   by: StatusSetter,
+  /** plainsight review: a flag's note, kept on a review status (shared/reviewStatus.ts) */
+  note?: string,
 ): FrameApproval | null {
   if (clearsStatus(status, statuses)) return null
   return {
+    ...(note && status.category === 'review' ? { note } : {}),
     status: legacyApprovalStatus(status.category),
     statusId: status.id,
     category: status.category,

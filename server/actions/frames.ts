@@ -261,21 +261,34 @@ export const setFrameStatus = atomic(function setFrameStatus(
   user: { id: string; name: string },
   agent?: Actor,
   adopted?: { approval: Frame['approval']; updatedAt: number },
+  /** plainsight review: a flag's note, on a review status (shared/reviewStatus.ts) */
+  note?: string,
 ): Frame | undefined {
   const current = store.getFrame(frameId)
   if (!current) return undefined
   const statuses = frameStatusesFor(current.canvasId)
   const before = frameStatusOf(current.approval, statuses)
-  if (!adopted && before.id === status.id && !isReopened(current.approval)) return current
+  if (
+    !adopted &&
+    before.id === status.id &&
+    !isReopened(current.approval) &&
+    (current.approval?.note ?? '') === (note ?? '')
+  )
+    return current
   const actor = agent ?? resolveActor({ name: user.name, kind: 'user' })
   const approval = adopted
     ? (adopted.approval ?? null)
-    : statusRecord(status, statuses, {
-        user,
-        agentName: agent?.name,
-        at: Math.max(Date.now(), current.updatedAt + 1),
-        frameUpdatedAt: current.updatedAt,
-      })
+    : statusRecord(
+        status,
+        statuses,
+        {
+          user,
+          agentName: agent?.name,
+          at: Math.max(Date.now(), current.updatedAt + 1),
+          frameUpdatedAt: current.updatedAt,
+        },
+        note,
+      )
   const frame = store.updateFrame(
     frameId,
     { approval },
@@ -286,7 +299,9 @@ export const setFrameStatus = atomic(function setFrameStatus(
   logActivity(
     frame.canvasId,
     actor,
-    `moved “${frame.name}” to ${status.name}${agent ? ` for ${user.name}` : ''}`,
+    note && approval?.note
+      ? `flagged “${frame.name}”: ${note.length > 120 ? `${note.slice(0, 119)}…` : note}`
+      : `moved “${frame.name}” to ${status.name}${agent ? ` for ${user.name}` : ''}`,
     frameId,
   )
   return frame

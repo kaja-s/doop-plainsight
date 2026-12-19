@@ -1,6 +1,7 @@
 import { normalizeRotation } from './frameRotation.ts'
 import { frontOf } from './frameStack.ts'
 import { isApproved, reopenedRecord } from './frameStatuses.ts'
+import { isFlagged } from './reviewStatus.ts'
 import type { Frame, FrameApproval } from './types.ts'
 
 /**
@@ -44,9 +45,12 @@ export function isDesignChange(
   return (['html', 'width', 'height'] as const).some((key) => patch[key] !== undefined && patch[key] !== before[key])
 }
 
-/** Sign-off after a design change: ready for dev goes back to review; anything else stands. */
+/** Sign-off after a design change: ready for dev goes back to review; a frame flagged in a
+ *  plainsight review reads To review again, keeping its note; anything else stands. */
 export function approvalAfterDesignChange<A extends FrameApproval | null | undefined>(approval: A): A {
-  return approval && isApproved(approval) ? (reopenedRecord(approval) as A) : approval
+  if (approval && isApproved(approval)) return reopenedRecord(approval) as A
+  if (approval && isFlagged(approval)) return { ...approval, reopened: true } as A
+  return approval
 }
 
 /** A write's version: now, and always past the one before, even within one millisecond. */

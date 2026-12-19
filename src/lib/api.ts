@@ -1076,10 +1076,11 @@ export const api = {
   deleteFrame: (frameId: string, expectedUpdatedAt?: number) =>
     req('/api/frames/' + frameId, { method: 'DELETE', body: JSON.stringify({ expectedUpdatedAt, actor: actor() }) }),
   /* a frame's status: one of its canvas's frame statuses (shared/frameStatuses.ts) */
-  setFrameStatus: (frameId: string, statusId: string, expectedUpdatedAt: number) =>
+  /* `note`: plainsight review's flag, on a review status (shared/reviewStatus.ts) */
+  setFrameStatus: (frameId: string, statusId: string, expectedUpdatedAt: number, note?: string) =>
     req<Frame>(`/api/frames/${frameId}/approval`, {
       method: 'PUT',
-      body: JSON.stringify({ statusId, expectedUpdatedAt }),
+      body: JSON.stringify({ statusId, expectedUpdatedAt, ...(note === undefined ? {} : { note }) }),
     }),
   canvasFrameStatuses: (canvasId: string) =>
     req<{ statuses: FrameStatus[] }>(`/api/canvases/${canvasId}/frame-statuses`),
