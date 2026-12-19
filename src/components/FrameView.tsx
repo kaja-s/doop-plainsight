@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import type { Frame } from '../../shared/types'
-import { canEditOpenCanvas, useStore } from '../lib/store'
+import { canEditOpenCanvas, reviewActive, useStore } from '../lib/store'
 import { isCanvasElement } from '../lib/drawing'
 import { cn } from '../lib/utils'
 import { useElementMove } from './ElementMove'
@@ -51,6 +51,8 @@ export const FrameView = memo(function FrameView({
   /* a view or comment link: the frame can be selected and looked at, never
      moved, resized or edited — the server refuses those writes anyway */
   const readOnly = useStore((s) => !canEditOpenCanvas(s) || !!s.pendingFrames[frame.id])
+  /* review mode: the frame alone, without its name, selection, grips, menu or comments */
+  const review = useStore(reviewActive)
   const flash = useStore((s) => s.flashes[frame.id])
   const stream = useStore((s) => s.streams[frame.id])
   const editors = useFrameEditors(frame.id)
@@ -132,6 +134,7 @@ export const FrameView = memo(function FrameView({
       elementMove.moving ||
       resizing ||
       !!frame.locked ||
+      review ||
       tool === 'hand' ||
       tool === 'zoom',
   })
@@ -232,9 +235,10 @@ export const FrameView = memo(function FrameView({
           '--editing-color': stream?.color ?? remoteEditor?.color ?? flash?.color,
         } as React.CSSProperties
       }
-      onContextMenu={onContextMenu}
+      onContextMenu={review ? undefined : onContextMenu}
     >
-      {selected &&
+      {!review &&
+        selected &&
         !shapeMoving &&
         !editing &&
         !pathEdit &&
@@ -246,7 +250,7 @@ export const FrameView = memo(function FrameView({
         (!wantedSel || shellPicked) && <FrameSizeBadge frame={frame} />}
       {/* a standalone element wears no name on the canvas, as a shape in
               Figma does not; the Layers rail names it */}
-      {!isCanvasElement(frame.html) && (
+      {!review && !isCanvasElement(frame.html) && (
         <FrameTitle
           frame={frame}
           editors={editors}
@@ -277,34 +281,36 @@ export const FrameView = memo(function FrameView({
               element outlines, grips, comments and the text formatting bar. While
               the frame is selected the layer stacks above every frame, so a
               layer in front of this one never hides what is being worked on */}
-      <FrameOverlays
-        {...layerProps}
-        selection={selection}
-        edit={edit}
-        elementMove={elementMove}
-        lifted={lifted}
-        readOnly={readOnly}
-        flash={flash}
-        frameCommentHover={frameCommentHover}
-        hover={hover}
-        linkHovered={!!links.linkHovered}
-        resizing={resizing}
-        onResizing={(on) => {
-          if (on) clearHover()
-          setResizing(on)
-        }}
-      >
-        <FrameComments
-          frame={frame}
-          iframeRef={iframeRef}
-          frameDocument={frameDocument}
-          threads={threads}
-          editing={editing}
-          textFormat={textFormat}
-          anchor={showPopover ? anchor : null}
-          closePopovers={closePopovers}
-        />
-      </FrameOverlays>
+      {!review && (
+        <FrameOverlays
+          {...layerProps}
+          selection={selection}
+          edit={edit}
+          elementMove={elementMove}
+          lifted={lifted}
+          readOnly={readOnly}
+          flash={flash}
+          frameCommentHover={frameCommentHover}
+          hover={hover}
+          linkHovered={!!links.linkHovered}
+          resizing={resizing}
+          onResizing={(on) => {
+            if (on) clearHover()
+            setResizing(on)
+          }}
+        >
+          <FrameComments
+            frame={frame}
+            iframeRef={iframeRef}
+            frameDocument={frameDocument}
+            threads={threads}
+            editing={editing}
+            textFormat={textFormat}
+            anchor={showPopover ? anchor : null}
+            closePopovers={closePopovers}
+          />
+        </FrameOverlays>
+      )}
     </div>
   )
 })

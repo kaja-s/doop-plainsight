@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { roleOf, toolAllowed, useStore } from '../lib/store'
+import { reviewActive, roleOf, toolAllowed, useStore } from '../lib/store'
 import { useCamera, type Viewport } from '../lib/camera'
 import { CanvasViews } from '../lib/canvasViews'
 import { editorViews } from '../lib/editorSession'
@@ -294,12 +294,14 @@ export function Stage({
   const paper = usePaper()
   const select = useStore((s) => s.select)
   const panMode = useStore((s) => s.panMode)
-  const showCursors = useStore((s) => s.viewOptions.cursors)
+  /* plainsight review mode: the frames and nothing of the design tools over them */
+  const review = useStore(reviewActive)
+  const showCursors = useStore((s) => s.viewOptions.cursors) && !review
   /* ⌘. — the tool pill and the zoom pill go with the rest of the chrome */
   const uiHidden = useStore((s) => s.uiHidden)
   /* ⇧R — phones have no room for rulers (nor a keyboard to ask for them) */
   const isMobile = useIsMobile()
-  const showRulers = useStore((s) => s.rulers) && !uiHidden && !isMobile
+  const showRulers = useStore((s) => s.rulers) && !uiHidden && !isMobile && !review
   const tool = useStore((s) => s.tool)
   /* view links get Select and Hand, comment links add the Comment tool */
   const role = useStore(roleOf)
@@ -946,6 +948,8 @@ export function Stage({
     }
     function onKey(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.repeat) return
+      /* review mode has no tools to pick */
+      if (reviewActive(useStore.getState())) return
       /* an open menu's typeahead keeps its letters, and its Esc only closes it */
       if (isMenuTarget(e.target)) return
       if (e.key === 'Escape') {
@@ -1091,15 +1095,19 @@ export function Stage({
                   <FrameStack layoutZoom={layoutZoom} onFollowLink={followFrameLink} onDrawn={framesDrawn} />
                 </FramePopoverLayer.Provider>
               </FrameLabelLayer.Provider>
-              <GhostFrames />
-              <FlowOverlay />
-              <GuideLines stage={ref} />
-              <PrototypeOverlay />
-              <PrototypeAnchorPreview />
-              {clientIntegrations.map(({ id, StageOverlay }) => StageOverlay && <StageOverlay key={id} />)}
-              <SnapGuides />
-              <MeasureOverlay />
-              <CanvasComments composeAt={composeAt} onComposeDone={dismissCompose} />
+              {!review && (
+                <>
+                  <GhostFrames />
+                  <FlowOverlay />
+                  <GuideLines stage={ref} />
+                  <PrototypeOverlay />
+                  <PrototypeAnchorPreview />
+                  {clientIntegrations.map(({ id, StageOverlay }) => StageOverlay && <StageOverlay key={id} />)}
+                  <SnapGuides />
+                  <MeasureOverlay />
+                  <CanvasComments composeAt={composeAt} onComposeDone={dismissCompose} />
+                </>
+              )}
               {/* a frame's comment composer and text formatting bar, in world
                     coords (FramePopoverLayer): above the overlays before it, so a
                     prototype connector never runs across the field being typed in */}

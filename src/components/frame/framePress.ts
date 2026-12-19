@@ -1,5 +1,5 @@
 import type { Frame } from '../../../shared/types'
-import { canEditOpenCanvas, useStore } from '../../lib/store'
+import { canEditOpenCanvas, reviewActive, useStore } from '../../lib/store'
 import { resolvePointerAction } from '../../lib/tools'
 import type { useElementMove } from '../ElementMove'
 import { designOffset } from './coordinates'
@@ -34,6 +34,8 @@ export function framePress({
     const probeOnClick = target === 'surface'
     if ((pathEdit || cropEdit) && probeOnClick) return
     const s = useStore.getState()
+    /* review mode: the press is the Stage's, which pans or reports a click */
+    if (reviewActive(s)) return
     const action = resolvePointerAction({
       tool: s.tool,
       target: 'frame',

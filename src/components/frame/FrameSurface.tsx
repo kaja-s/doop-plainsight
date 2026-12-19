@@ -2,6 +2,7 @@ import type { FrameLayerProps } from './frameLayerProps'
 import { useEffect, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useCamera } from '../../lib/camera'
+import { reviewActive, useStore } from '../../lib/store'
 import { discardZoomPreview, setFrameDensity } from '../../lib/visibleFrameZoom'
 import { isCanvasElement } from '../../lib/drawing'
 import { FRAME_BOOTSTRAP } from '../../lib/frameRuntime'
@@ -56,6 +57,8 @@ export function FrameSurface({
   remoteEditor,
 }: SurfaceProps) {
   const standalone = isCanvasElement(frame.html)
+  /* review mode: no hover ring and no editing; a click is the review panel's */
+  const review = useStore(reviewActive)
   const { homeRef, runtimeReady, syncCursor, bleed, shownHtml } = frameDocument
   // Drop excess density before the first document if the camera zoomed out
   // during startup. Zooming in after placement waits for the camera to settle.
@@ -150,6 +153,7 @@ export function FrameSurface({
           !standalone &&
             !dragging &&
             !selected &&
+            !review &&
             'hover:shadow-[0_0_0_calc(1px/var(--zoom,1))_color-mix(in_srgb,var(--brand)_55%,transparent)]',
           editing && 'cursor-text',
           !streaming &&
@@ -174,7 +178,7 @@ export function FrameSurface({
         onPointerCancel={cancelLink}
         onPointerUp={finishLink}
         onDoubleClick={(e) => {
-          if (isLinkClick(e)) return
+          if (review || isLinkClick(e)) return
           void enterElementEdit(designPoint(e, e.currentTarget, frame.rotation))
         }}
         onPointerMove={onPointerMove}

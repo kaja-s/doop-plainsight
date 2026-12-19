@@ -163,9 +163,9 @@ export function registerCanvasTools(server: McpServer, ctx: ToolContext): void {
   server.registerTool(
     'update_canvas',
     {
-      title: 'Rename a canvas',
+      title: 'Rename a canvas, or turn review mode on or off',
       description:
-        'Rename a canvas: the name on its tab, in the dashboard and in get_canvas. Everyone viewing it sees the new name at once. Pages are renamed with set_canvas_pages, frames with update_frame.',
+        'Rename a canvas: the name on its tab, in the dashboard and in get_canvas. Everyone viewing it sees the new name at once. Pages are renamed with set_canvas_pages, frames with update_frame. review_mode turns plainsight review mode on or off: the canvas then shows tests to accept or flag instead of design tools.',
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       inputSchema: {
         canvas_id: z.string(),

@@ -56,6 +56,18 @@ export function setCanvasThumbnail(canvasId: string, frameId: string | null, act
   return canvas
 }
 
+/** Turn plainsight review mode on or off (Canvas.reviewMode): every editor open on the canvas
+ *  swaps its design tools for the review panel at once. */
+export const setReviewMode = atomic(function setReviewMode(canvasId: string, enabled: boolean, actor: Actor) {
+  const current = store.getCanvas(canvasId)
+  if (!current) return undefined
+  if (!!current.reviewMode === enabled) return current
+  if (!store.setReviewMode(canvasId, enabled)) return undefined
+  broadcast(canvasId, { type: 'canvas:review-mode', enabled })
+  logActivity(canvasId, actor, enabled ? 'turned review mode on' : 'turned review mode off')
+  return store.getCanvas(canvasId)
+})
+
 export function renameCanvas(canvasId: string, name: string, actor: Actor) {
   /* the same name changes nothing, so nobody is told it did */
   const current = store.getCanvas(canvasId)

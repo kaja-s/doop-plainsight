@@ -24,3 +24,4 @@ page, never by a feature. To find an entry, search this folder.
 - [integrations-and-analytics.md](integrations-and-analytics.md) - Integrations, automations, emails and analytics.
 - [app-shell.md](app-shell.md) - App shell and frontend: frame runtime, Chromium shell, language, home and the rail.
 - [operations.md](operations.md) - Operations: renderer, watchdog, shutdown, database, local apps.
+- [plainsight-review.md](plainsight-review.md) - plainsight review mode: tests to accept or flag instead of design tools.

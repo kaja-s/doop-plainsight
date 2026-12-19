@@ -1,0 +1,1 @@
+ALTER TABLE "canvases" ADD COLUMN "review_mode" boolean DEFAULT false NOT NULL;

@@ -254,6 +254,9 @@ export interface Canvas {
   guidelines?: GuidelineDoc[]
   /** All sources of new Memory decisions are enabled unless explicitly switched off. */
   decisionCaptureEnabled?: boolean
+  /** plainsight review mode: the canvas holds an app's tests to accept or flag, not a design.
+   *  The editor hides its design tools and shows the review panel instead (src/plainsight/). */
+  reviewMode?: boolean
   /** design tokens (shared/designTokens.ts): the CSS custom properties frames use as var(--name) */
   tokens?: DesignToken[]
   /** the token themes (light, dark, …) in display order; a token may carry a value per theme */
@@ -832,6 +835,7 @@ export type ServerMessage =
   | { type: 'decision'; decision: DesignDecision }
   | { type: 'decision:deleted'; id: string }
   | { type: 'decision:capture'; enabled: boolean }
+  | { type: 'canvas:review-mode'; enabled: boolean }
   /** the distiller proposed a rule, or a proposal was accepted/dismissed */
   | { type: 'proposal'; proposal: MemoryProposal }
   /** an uploaded image got its description for agents (shared/imageDescriptions.ts) */

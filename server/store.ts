@@ -1928,6 +1928,17 @@ class Store {
     return true
   }
 
+  setReviewMode(canvasId: string, enabled: boolean) {
+    const canvas = this.getCanvas(canvasId)
+    if (!canvas) return false
+    requireBoundary('store.setReviewMode')
+    this.remember(canvas, ['reviewMode'])
+    if (enabled) canvas.reviewMode = true
+    else delete canvas.reviewMode
+    this.saveCanvasLater(canvas)
+    return true
+  }
+
   renameCanvas(id: string, name: string) {
     const c = this.getCanvas(id)
     if (!c) return undefined

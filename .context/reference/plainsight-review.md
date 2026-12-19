@@ -1,0 +1,29 @@
+# plainsight review mode
+
+A canvas in review mode holds a web app's tests, not a design: plainsight's `scripts/push_doop.mjs` lays out
+an app card, a band per area, and per functionality a card followed by one frame per test with the real
+before → action → after HTML of the app. An engineer reads each test and accepts or flags it. Every
+element of the mode answers one question: does it help the engineer understand the built software? What
+does not is hidden.
+
+## The flag
+
+- `Canvas.reviewMode` (`canvases.review_mode`, default false), set with the MCP tool `update_canvas`
+  (`review_mode: true | false`) and sent to open editors as `canvas:review-mode`. push_doop turns it on for
+  the canvases it creates.
+- `reviewActive(state)` (`src/lib/store.ts`) is true for the open canvas in review mode. `?review=off` in the
+  address shows that visit with the design tools.
+
+## What review mode hides
+
+- The top bar, the floating chrome (Layers, Inspector, element and page panels, the agents and comments
+  panel with the Doop Agent, the side rail), the find bar, the ⌘K palette and the phone sheets
+  (`src/pages/CanvasPage.tsx`).
+- The tool rail, zoom pill, rulers, cursors, guides, comment pins and prototype overlays (`Stage.tsx`).
+- Each frame's name, size badge, selection ring, hover ring, grips, context menu and double-click editing
+  (`FrameView.tsx`, `FrameSurface.tsx`).
+- Every edit: an editor's role reads as `view` (`roleOf`), and the canvas keyboard runs no command.
+
+What stays: the frames rendering their HTML, and pan and zoom. Any press pans, frame or paper; a press that
+does not move is a click, reported at its world point to the review panel (`src/plainsight/reviewClick.ts`).
+The stage keeps room for the review bar and panel (`src/plainsight/reviewLayout.ts`).

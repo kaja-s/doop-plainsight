@@ -1,5 +1,6 @@
 import { useState, useCallback, type RefObject } from 'react'
-import { useStore } from '../../lib/store'
+import { reviewActive, useStore } from '../../lib/store'
+import { reviewClickAt } from '../../plainsight/reviewClick'
 import { useCamera } from '../../lib/camera'
 import { gesture } from '../../lib/gesture'
 import { placeComposer } from '../../lib/composerPlacement'
@@ -56,6 +57,12 @@ export function useStageGestures(
       target.classList.contains('world') ||
       !!target.closest('[data-frame-locked], [data-frame-failed]')
     const s = useStore.getState()
+    /* review mode: any press pans, frame or paper, and one that did not move is a click for
+       the review panel (the frames let every press through, framePress) */
+    if (reviewActive(s)) {
+      if (e.button === 0 || e.button === 1) startPan(e, isBackground, e.button === 0)
+      return
+    }
     const action = resolvePointerAction({
       tool: s.tool,
       target: isBackground ? 'background' : 'frame',
@@ -95,7 +102,7 @@ export function useStageGestures(
     watch(e.pointerId, { release: onUp })
   }
 
-  function startPan(e: React.PointerEvent, isBackground: boolean) {
+  function startPan(e: React.PointerEvent, isBackground: boolean, reviewClick = false) {
     e.currentTarget.setPointerCapture(e.pointerId)
     setPans((n) => n + 1)
     const unlockSelection = lockTextSelection()
@@ -119,8 +126,9 @@ export function useStageGestures(
         setPans((n) => n - 1)
         unlockSelection()
       },
-      release() {
-        if (!moved && isBackground) select(null)
+      release(ev) {
+        if (!moved && reviewClick) reviewClickAt(toWorld(ev.clientX, ev.clientY))
+        else if (!moved && isBackground) select(null)
       },
     })
   }

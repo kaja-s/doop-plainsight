@@ -3,7 +3,7 @@ import { useCanvasClipboard } from '../hooks/use-canvas-clipboard'
 import { useCanvasDrop } from '../hooks/use-canvas-drop'
 import { clearCaptureStyles } from '../lib/captureStyleAssets'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { canEditOpenCanvas, roleOf, useStore } from '../lib/store'
+import { canEditOpenCanvas, reviewActive, roleOf, useStore } from '../lib/store'
 import { followPageInUrl } from '../lib/pageUrl'
 import { useCanvasDocumentTitle } from '../lib/canvasDocumentTitle'
 import { takeSideButtons } from '../lib/sideButtons'
@@ -107,6 +107,7 @@ import { AGENTS_MIN, LAYERS_MIN, fitPanelWidths } from '../lib/panelWidths'
 import { loadCanvasFonts } from '../lib/customFonts'
 import { t as translate, useT } from '../lib/i18n'
 import { NO_INSETS, type StageInsets } from '../lib/viewFit'
+import { REVIEW_INSETS } from '../plainsight/reviewLayout'
 import { usePanelLayout } from '../lib/panelLayout'
 import { ImportModal } from '../components/import/ImportModal'
 
@@ -230,6 +231,8 @@ export function CanvasPage({
   /* a guest is read-only from the first paint; anyone else until their role
      arrives with the canvas (roleOf reads a missing canvas as edit) */
   const readOnly = useStore((s) => guest || !canEditOpenCanvas(s))
+  /* plainsight review mode: the review bar and panel stand in for the design chrome */
+  const review = useStore(reviewActive)
   const editorReady = useStore((s) => !guest && s.canvas?.id === canvasId && canEditOpenCanvas(s))
   const isMobile = useIsMobile()
   const mobileGuest = guest && isMobile
@@ -704,7 +707,7 @@ export function CanvasPage({
           bar's pills float below it */}
       <TopBar
         variant={docked ? 'docked' : 'canvas'}
-        className={cn(uiHidden && 'hidden')}
+        className={cn((uiHidden || review) && 'hidden')}
         style={rulerInset ? { top: rulerInset, left: rulerInset } : undefined}
       >
         <div className="flex min-w-0 items-center gap-2">
@@ -842,19 +845,21 @@ export function CanvasPage({
         className={cn('overflow-hidden', mobileGuest ? 'relative min-h-0 flex-1' : 'absolute inset-0')}
         style={chromeVars}
       >
-        {find && !presenting && !uiHidden && <FindBar mode={find} step={findStep} onClose={() => setFind(null)} />}
+        {find && !presenting && !uiHidden && !review && (
+          <FindBar mode={find} step={findStep} onClose={() => setFind(null)} />
+        )}
         <Stage
           onAddFrame={addFrame}
-          insets={stageInsets}
-          bounds={stageBounds}
-          docked={docked}
-          panelShortcuts={!isMobile && !layersOpen && <LayersRailToggle docked={docked} />}
-          hideTools={mobileGuest && !!loadedCanvasId && guestSheetExpanded}
+          insets={review ? REVIEW_INSETS : stageInsets}
+          bounds={review ? undefined : stageBounds}
+          docked={docked && !review}
+          panelShortcuts={!isMobile && !layersOpen && !review && <LayersRailToggle docked={docked} />}
+          hideTools={review || (mobileGuest && !!loadedCanvasId && guestSheetExpanded)}
         />
         <div
           className={cn(
             'pointer-events-none absolute inset-x-0 bottom-0 top-[50px] max-md:top-14',
-            uiHidden && 'hidden',
+            (uiHidden || review) && 'hidden',
           )}
           /* panel offsets are measured from this layer, so moving it past
              the rulers moves every panel with it */
@@ -1022,7 +1027,7 @@ export function CanvasPage({
           onExpandedChange={setGuestSheetExpanded}
         />
       )}
-      {isMobile && (
+      {isMobile && !review && (
         <>
           <Sheet open={showMobileActions} onOpenChange={setShowMobileActions}>
             <SheetContent
@@ -1178,7 +1183,7 @@ export function CanvasPage({
       {/* ?connect=1 and ?import=1 can ask for these on any link; only an editor gets them */}
       {showConnect && editorReady && <ConnectModal canvasId={canvasId} onClose={() => setShowConnect(false)} />}
       {presenting && <PresentMode frameId={presenting} onClose={() => setPresenting(null)} />}
-      {paletteOpen && (
+      {paletteOpen && !review && (
         <CommandPalette
           onClose={() => setPaletteOpen(false)}
           onAsk={

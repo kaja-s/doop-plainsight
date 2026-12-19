@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { canEditOpenCanvas, useStore } from '../lib/store'
+import { canEditOpenCanvas, reviewActive, useStore } from '../lib/store'
 import { isControlTarget, isMenuTarget, isTypingTarget, pressedKey } from '../lib/keys'
 import { enterSelection, exitSelection, selectSibling } from '../lib/selectionKeys'
 import { dispatchActionKey, isCanvasChord } from '../lib/actions/registry'
@@ -25,6 +25,11 @@ export function useCanvasKeyboard(presenting: boolean) {
          kept from the browser, and Backspace, "back" to some engines (below) */
       if (isMenuTarget(e.target)) {
         if (e.key === 'Backspace' || isCanvasChord(e)) e.preventDefault()
+        return
+      }
+      /* review mode has no commands: the canvas's chords are only kept from the browser */
+      if (reviewActive(useStore.getState())) {
+        if (!typing && isCanvasChord(e)) e.preventDefault()
         return
       }
       if (dispatchActionKey(e, typing)) return

@@ -85,7 +85,13 @@ export const TOOL_SHAPES = {
       .describe('Older filter: ready_for_dev is the approved and done categories. Prefer status'),
   },
   update_canvas: {
-    name: z.string().trim().min(1).max(MAX_CANVAS_NAME).describe('The new canvas name'),
+    name: z.string().trim().min(1).max(MAX_CANVAS_NAME).optional().describe('The new canvas name'),
+    review_mode: z
+      .boolean()
+      .optional()
+      .describe(
+        'plainsight review mode: true shows the canvas as tests to accept or flag (no design tools), false as a design canvas',
+      ),
   },
   list_guidelines: {},
   get_guidelines: { name: z.string().describe('Doc name from get_canvas / list_guidelines, e.g. "feature-image"') },

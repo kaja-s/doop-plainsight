@@ -421,7 +421,7 @@ const TOOLS: Anthropic.Tool[] = [
   {
     name: 'update_canvas',
     description:
-      'Rename this canvas: the name on its tab and in the dashboard. Everyone viewing it sees the new name at once. Pages are renamed with set_canvas_pages, frames with update_frame.',
+      'Rename this canvas: the name on its tab and in the dashboard. Everyone viewing it sees the new name at once. Pages are renamed with set_canvas_pages, frames with update_frame. review_mode turns plainsight review mode on or off.',
     input_schema: jsonSchemaOf(SHARED_PARAMETERS.update_canvas),
   },
   {

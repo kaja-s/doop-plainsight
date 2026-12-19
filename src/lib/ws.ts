@@ -556,6 +556,9 @@ function handle(msg: ServerMessage) {
     case 'decision:capture':
       s.setDecisionCaptureLocal(msg.enabled)
       break
+    case 'canvas:review-mode':
+      s.setReviewModeLocal(msg.enabled)
+      break
     case 'decision:deleted':
       s.setDecisions(s.decisions.filter((decision) => decision.id !== msg.id))
       break

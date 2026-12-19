@@ -318,6 +318,7 @@ export interface State {
   /** the canvas's workspace changed its frame statuses */
   setFrameStatusesLocal(statuses: FrameStatus[]): void
   setDecisionCaptureLocal(enabled: boolean): void
+  setReviewModeLocal(enabled: boolean): void
   setDecisions(decisions: DesignDecision[]): void
   pushDecision(decision: DesignDecision): void
   setProposals(proposals: MemoryProposal[]): void
@@ -928,6 +929,12 @@ export const useStore = create<State>((set, get) => ({
   setFrameStatusesLocal: (frameStatuses) => set((s) => (s.canvas ? { canvas: { ...s.canvas, frameStatuses } } : {})),
   setDecisionCaptureLocal: (decisionCaptureEnabled) =>
     set((s) => (s.canvas ? { canvas: { ...s.canvas, decisionCaptureEnabled } } : {})),
+  setReviewModeLocal: (reviewMode) =>
+    set((s) =>
+      s.canvas
+        ? { canvas: { ...s.canvas, reviewMode }, ...(reviewMode ? { selectedIds: [], selectedId: null } : {}) }
+        : {},
+    ),
   setDecisions: (decisions) => set({ decisions }),
   pushDecision: (decision) =>
     set((s) => {
@@ -1183,10 +1190,22 @@ export function pickedSelectors(s: Pick<State, 'selectedElement' | 'selectedElem
   return s.selectedElements.at(-1) === primary ? s.selectedElements : [primary]
 }
 
+/** `?review=off` in the address: this visit shows a review-mode canvas with its design tools. */
+const REVIEW_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('review') === 'off'
+
+/** plainsight review mode is on for the open canvas (Canvas.reviewMode): the canvas is a set of
+ *  tests to accept or flag, so the editor shows the review panel and none of its design tools. */
+export function reviewActive(s: Pick<State, 'canvas'>): boolean {
+  return !!s.canvas?.reviewMode && !REVIEW_OFF
+}
+
 /** The caller's role on the open canvas. A canvas without one (an older
- *  server) is treated as editable; the server enforces it either way. */
+ *  server) is treated as editable; the server enforces it either way. In
+ *  review mode an editor works as a viewer: nothing on the canvas is edited
+ *  (statuses are set through the review panel, which the server checks). */
 export function roleOf(s: Pick<State, 'canvas'>): CanvasRole {
-  return s.canvas?.role ?? 'edit'
+  const role = s.canvas?.role ?? 'edit'
+  return reviewActive(s) && role === 'edit' ? 'view' : role
 }
 
 /** May the caller change the open canvas? View and comment links may not. */

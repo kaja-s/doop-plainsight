@@ -79,6 +79,8 @@ export const canvases = pgTable(
     /** design token themes (light, dark, …) in display order; null = none */
     tokenThemes: jsonb('token_themes').$type<string[]>(),
     decisionCaptureEnabled: boolean('decision_capture_enabled').notNull().default(true),
+    /** plainsight review mode (Canvas.reviewMode) */
+    reviewMode: boolean('review_mode').notNull().default(false),
     id: text('id').primaryKey(),
     name: text('name').notNull(),
     ownerId: text('owner_id'),

@@ -105,11 +105,23 @@ export function readGuideline(
 const HANDLERS: { [Name in SharedToolName]?: SharedToolHandler<Name> } = {
   update_canvas: {
     access: 'edit',
-    run({ name }, { canvas, actor }) {
+    run({ name, review_mode }, { canvas, actor }) {
+      if (name === undefined && review_mode === undefined) return { ok: false, error: 'pass name, review_mode or both' }
       const before = canvas.name
-      const renamed = actions.renameCanvas(canvas.id, name, actor)
+      const renamed = name === undefined ? canvas : actions.renameCanvas(canvas.id, name, actor)
       if (!renamed) return { ok: false, error: `canvas ${canvas.id} not found` }
-      return { ok: true, data: { ok: true, id: renamed.id, name: renamed.name }, arranged: renamed.name !== before }
+      const updated = review_mode === undefined ? renamed : actions.setReviewMode(canvas.id, review_mode, actor)
+      if (!updated) return { ok: false, error: `canvas ${canvas.id} not found` }
+      return {
+        ok: true,
+        data: {
+          ok: true,
+          id: updated.id,
+          name: updated.name,
+          ...(review_mode === undefined ? {} : { review_mode: !!updated.reviewMode }),
+        },
+        arranged: updated.name !== before,
+      }
     },
   },
   create_canvas_page: {

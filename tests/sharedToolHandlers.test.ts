@@ -182,6 +182,13 @@ describe('an MCP agent and the Doop Agent get the same answer from a shared tool
     expect(run).toEqual(mcp)
   })
 
+  it('update_canvas turns plainsight review mode on', async () => {
+    const { mcp, run } = await both('update_canvas', { review_mode: true })
+    expect(mcp).toEqual({ error: false, body: { ok: true, id: canvasId, name: expect.any(String), review_mode: true } })
+    expect(run).toEqual(mcp)
+    expect(store.getCanvas(canvasId)?.reviewMode).toBe(true)
+  })
+
   it('create_canvas_page', async () => {
     const mcp = await overMcp('create_canvas_page', { name: 'Mobile' })
     const run = await inRun('create_canvas_page', { name: 'Tablet' })

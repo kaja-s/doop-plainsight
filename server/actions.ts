@@ -185,4 +185,4 @@ export {
   agentSetFrameApproval,
   deleteFrame,
 } from './actions/frames.ts'
-export { deleteCanvas, dropCanvas, setCanvasThumbnail, renameCanvas } from './actions/canvases.ts'
+export { deleteCanvas, dropCanvas, setCanvasThumbnail, renameCanvas, setReviewMode } from './actions/canvases.ts'

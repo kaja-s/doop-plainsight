@@ -212,6 +212,7 @@ function canvasColumns(c: Canvas) {
     printColors: c.printColors?.length ? c.printColors : null,
     tokenThemes: c.tokenThemes?.length ? c.tokenThemes : null,
     decisionCaptureEnabled: c.decisionCaptureEnabled ?? true,
+    reviewMode: c.reviewMode ?? false,
     copyCount: c.copyCount ?? 0,
     thumbnailFrameId: c.thumbnailFrameId ?? null,
     previewFrameId: c.previewFrameId ?? null,
@@ -2116,6 +2117,7 @@ export async function readCanvas(canvasId: string): Promise<Canvas | undefined> 
     ...(c.printColors?.length ? { printColors: c.printColors } : {}),
     ...(c.tokenThemes?.length ? { tokenThemes: c.tokenThemes } : {}),
     ...(!c.decisionCaptureEnabled ? { decisionCaptureEnabled: false } : {}),
+    ...(c.reviewMode ? { reviewMode: true } : {}),
     ownerId: c.ownerId ?? undefined,
     /* 'view' / 'comment' / 'edit'; null and anything unknown read as private */
     linkAccess: storedLinkAccess(c.linkAccess),
