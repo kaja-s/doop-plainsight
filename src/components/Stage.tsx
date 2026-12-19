@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { reviewActive, roleOf, toolAllowed, useStore } from '../lib/store'
+import { ReviewBlocks, ReviewMarks } from '../plainsight/ReviewCanvas'
 import { useCamera, type Viewport } from '../lib/camera'
 import { CanvasViews } from '../lib/canvasViews'
 import { editorViews } from '../lib/editorSession'
@@ -1090,6 +1091,7 @@ export function Stage({
           {/* `world` is likewise a behaviour hook: pan hit-testing checks
             classList.contains('world') to tell background from frame */}
           <div className="world absolute left-0 top-0 origin-top-left data-rezoom:**:transition-none!" ref={worldRef}>
+            {review && <ReviewBlocks />}
             <CommentThreadLayer.Provider value={threadLayer}>
               <FrameLabelLayer.Provider value={labelLayer}>
                 <FramePopoverLayer.Provider value={popoverLayer}>
@@ -1126,6 +1128,7 @@ export function Stage({
           {/* the selected frame's size badge, in screen px (FrameLabelLayer); after
                 the world so no frame, however it stacks, covers it */}
           <div className="pointer-events-none absolute inset-0" ref={bindLabelLayer} />
+          {review && labelLayer && <ReviewMarks layer={labelLayer} />}
           {/* an open comment thread, in screen px above the badges, so no
                 badge covers it; CommentPin keeps it on its pin */}
           <div data-comment-ui className="pointer-events-none absolute inset-0" ref={setThreadLayer} />

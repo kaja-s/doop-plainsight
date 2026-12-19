@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import type { Frame } from '../../shared/types'
 import { canEditOpenCanvas, reviewActive, useStore } from '../lib/store'
+import { useReviewLooks } from '../plainsight/ReviewCanvas'
 import { isCanvasElement } from '../lib/drawing'
 import { cn } from '../lib/utils'
 import { useElementMove } from './ElementMove'
@@ -51,8 +52,10 @@ export const FrameView = memo(function FrameView({
   /* a view or comment link: the frame can be selected and looked at, never
      moved, resized or edited — the server refuses those writes anyway */
   const readOnly = useStore((s) => !canEditOpenCanvas(s) || !!s.pendingFrames[frame.id])
-  /* review mode: the frame alone, without its name, selection, grips, menu or comments */
+  /* review mode: the frame alone, without its name, selection, grips, menu or comments, and
+     faded by the review's level (src/plainsight/ReviewCanvas.tsx) */
   const review = useStore(reviewActive)
+  const reviewLook = useReviewLooks((s) => (review ? s.looks[frame.id] : undefined))
   const flash = useStore((s) => s.flashes[frame.id])
   const stream = useStore((s) => s.streams[frame.id])
   const editors = useFrameEditors(frame.id)
@@ -232,6 +235,7 @@ export const FrameView = memo(function FrameView({
           /* the whole frame turns about its centre: surface, name, grips */
           transform: frame.rotation ? `rotate(${frame.rotation}deg)` : undefined,
           zIndex: wrapperZ,
+          ...(reviewLook && { opacity: reviewLook.opacity, transition: 'opacity 400ms ease-in-out' }),
           '--editing-color': stream?.color ?? remoteEditor?.color ?? flash?.color,
         } as React.CSSProperties
       }

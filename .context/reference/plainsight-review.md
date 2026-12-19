@@ -1,8 +1,8 @@
 # plainsight review mode
 
 A canvas in review mode holds a web app's tests, not a design: plainsight's `scripts/push_doop.mjs` lays out
-an app card, a band per area, and per functionality a card followed by one frame per test with the real
-before → action → after HTML of the app. An engineer reads each test and accepts or flags it. Every
+per area a grid of blocks, one per functionality (a group), each holding its tests as rows, a frame per test
+with its name and the real before → action → after HTML of the app (or a longer row of states). An engineer reads each test and accepts or flags it. Every
 element of the mode answers one question: does it help the engineer understand the built software? What
 does not is hidden.
 
@@ -56,6 +56,23 @@ The sidebar's body follows the level, and shows only what that level needs:
   and Submit go on to the next test. "Show steps", closed at first, holds the test's text word for word from
   its .plain file, its last step, and where the file is (`reviewActions.ts`, `reviewStates.ts`,
   `reviewText.tsx`).
+
+## The canvas by level
+
+The canvas stays visual: blocks, test rows, states and status badges, with no descriptions, spec text or
+controls (`ReviewCanvas.tsx`). Only test frames show; the app, area and group frames stay for doop's design
+view, and review mode draws the rest itself. Under the frames, in world space, a block per group (`ReviewBlocks`);
+over them, in screen pixels, each block's title and accepted/total, a badge per test and what a click goes to
+(`ReviewMarks`). Each frame's opacity comes from `useReviewLooks`, faded over 400 ms with the camera:
+
+- App: no test frames, only the blocks with a faint placeholder per test, and their titles and counts.
+- Group: that group's tests at full strength, its block selected (#F3EFE8, 2px #1F1B16 border); the other
+  groups dimmed.
+- Test: that test's HTML live (`FrameSurface` lifts its shield: the only frame that takes the pointer), a 2px
+  #1F1B16 border round it, the camera centred on it; its neighbours dimmed.
+
+A test's badge sits in its card's top-right corner: a green check when accepted, a red flag when flagged,
+nothing to review. What a click goes to is lit on hover, with a pointer cursor.
 
 ## Statuses and notes
 

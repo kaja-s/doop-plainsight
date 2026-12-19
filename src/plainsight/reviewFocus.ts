@@ -83,6 +83,7 @@ function fitZoom(box: Box): number {
    still reads as the group when it is fitted */
 const TEST_AT = 0.9
 const GROUP_AT = 0.6
+const PAST_GROUP = 1.15
 
 const distance = (b: Box, p: { x: number; y: number }) =>
   Math.hypot(Math.max(b.x - p.x, 0, p.x - b.x - b.width), Math.max(b.y - p.y, 0, p.y - b.y - b.height))
@@ -104,7 +105,12 @@ export function focusForCamera(model: ReviewModel): ReviewFocus {
   const group = nearest(model.groups)
   if (!group) return { level: 'app' }
   const test = nearest(group.tests)
-  if (test && vp.zoom >= TEST_AT * fitZoom(test.box)) return { level: 'test', testId: test.testId }
+  // a group of one or two tests fits at nearly a test's zoom, so a test needs the zoom past its
+  // group's too, unless it is the test in focus already
+  const now = useReviewFocus.getState().focus
+  const held = now.level === 'test' && now.testId === test?.testId
+  if (test && vp.zoom >= TEST_AT * fitZoom(test.box) && (held || vp.zoom > PAST_GROUP * fitZoom(group.box)))
+    return { level: 'test', testId: test.testId }
   if (vp.zoom >= GROUP_AT * fitZoom(group.box)) return { level: 'group', groupId: group.id }
   return { level: 'app' }
 }
@@ -114,12 +120,11 @@ export function useFollowCamera(model: ReviewModel | null) {
   useEffect(() => {
     if (!model) return
     let timer: ReturnType<typeof setTimeout> | undefined
-    const settle = () => {
-      if (performance.now() < flyingUntil) return
-      setFocus(focusForCamera(model))
-    }
+    const settle = () => setFocus(focusForCamera(model))
     const unsubscribe = useCamera.subscribe(() => {
       clearTimeout(timer)
+      // the camera's moves while it flies to a level are that level's, not a hand's
+      if (performance.now() < flyingUntil) return
       timer = setTimeout(settle, 160)
     })
     return () => {

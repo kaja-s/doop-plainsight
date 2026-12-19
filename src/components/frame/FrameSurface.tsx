@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useCamera } from '../../lib/camera'
 import { reviewActive, useStore } from '../../lib/store'
+import { useReviewLooks } from '../../plainsight/ReviewCanvas'
 import { discardZoomPreview, setFrameDensity } from '../../lib/visibleFrameZoom'
 import { isCanvasElement } from '../../lib/drawing'
 import { FRAME_BOOTSTRAP } from '../../lib/frameRuntime'
@@ -57,8 +58,10 @@ export function FrameSurface({
   remoteEditor,
 }: SurfaceProps) {
   const standalone = isCanvasElement(frame.html)
-  /* review mode: no hover ring and no editing; a click is the review panel's */
+  /* review mode: no hover ring and no editing; a click is the review panel's. The test in focus
+     is live: its HTML takes the pointer (src/plainsight/ReviewCanvas.tsx) */
   const review = useStore(reviewActive)
+  const live = useReviewLooks((s) => review && !!s.looks[frame.id]?.live)
   const { homeRef, runtimeReady, syncCursor, bleed, shownHtml } = frameDocument
   // Drop excess density before the first document if the camera zoomed out
   // during startup. Zooming in after placement waits for the camera to settle.
@@ -258,7 +261,7 @@ export function FrameSurface({
         {/* shield keeps pointer events on the canvas, not the iframe;
             lifted while editing so clicks land in the editable document,
             but not under a file drag, whose drop belongs to the canvas */}
-        {(!editing || panMode || fileDragging || (tool !== 'select' && tool !== 'text')) && (
+        {(!editing || panMode || fileDragging || (tool !== 'select' && tool !== 'text')) && !live && (
           <div className="absolute inset-0" />
         )}
       </div>
