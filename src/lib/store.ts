@@ -199,7 +199,11 @@ export interface State {
   allowanceVersion: number
   /** a request for the Stage to glide the camera to a frame — the prompt bar
    *  raises it so a first deliverable streams in on-screen, never off-canvas */
-  flyTo: { frameId: string; at: number } | { point: { x: number; y: number }; at: number } | null
+  flyTo:
+    | { frameId: string; at: number }
+    | { point: { x: number; y: number }; at: number }
+    | { box: { x: number; y: number; width: number; height: number }; at: number }
+    | null
   openCommentThreadId: string | null
   /** a request for a frame to enter image crop mode on one of its layers (from the Image popover) */
   cropRequest: { frameId: string; selector: string; at: number } | null
@@ -332,6 +336,8 @@ export interface State {
   requestFlyTo(frameId: string): void
   /** glide the camera to a world point at the current zoom (a peer's cursor) */
   requestFlyToPoint(x: number, y: number): void
+  /** glide the camera to fit a world box (plainsight review mode's levels) */
+  requestFlyToBox(box: { x: number; y: number; width: number; height: number }): void
   setOpenCommentThread(id: string | null): void
   /** open crop mode on an image layer in its owning frame */
   requestImageCrop(frameId: string, selector: string): void
@@ -981,6 +987,7 @@ export const useStore = create<State>((set, get) => ({
     set({ flyTo: { frameId, at: Date.now() } })
   },
   requestFlyToPoint: (x, y) => set({ flyTo: { point: { x, y }, at: Date.now() } }),
+  requestFlyToBox: (box) => set({ flyTo: { box, at: Date.now() } }),
   setOpenCommentThread: (id) => set({ openCommentThreadId: id }),
   requestImageCrop: (frameId, selector) => set({ cropRequest: { frameId, selector, at: Date.now() } }),
   clearCropRequest: () => set({ cropRequest: null }),

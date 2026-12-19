@@ -108,6 +108,7 @@ import { loadCanvasFonts } from '../lib/customFonts'
 import { t as translate, useT } from '../lib/i18n'
 import { NO_INSETS, type StageInsets } from '../lib/viewFit'
 import { REVIEW_INSETS } from '../plainsight/reviewLayout'
+import { ReviewSidebar } from '../plainsight/ReviewSidebar'
 import { usePanelLayout } from '../lib/panelLayout'
 import { ImportModal } from '../components/import/ImportModal'
 
@@ -856,6 +857,7 @@ export function CanvasPage({
           panelShortcuts={!isMobile && !layersOpen && !review && <LayersRailToggle docked={docked} />}
           hideTools={review || (mobileGuest && !!loadedCanvasId && guestSheetExpanded)}
         />
+        {review && loadedCanvasId && <ReviewSidebar />}
         <div
           className={cn(
             'pointer-events-none absolute inset-x-0 bottom-0 top-[50px] max-md:top-14',

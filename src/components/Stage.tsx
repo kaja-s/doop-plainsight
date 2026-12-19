@@ -565,6 +565,7 @@ export function Stage({
     el: HTMLDivElement,
     from: { x: number; y: number; zoom: number },
   ): { x: number; y: number; zoom: number } | undefined {
+    if ('box' in req) return fitView(el, req.box, 1)
     if ('point' in req) {
       return {
         x: el.clientWidth / 2 - req.point.x * from.zoom,

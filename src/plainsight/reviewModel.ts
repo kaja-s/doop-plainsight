@@ -1,0 +1,182 @@
+/* plainsight review mode: what the canvas's frames are, read from the metadata plainsight's
+   scripts/push_doop.mjs writes into each one, `<script type="application/json"
+   id="plainsight-meta">`: its level (app, area, group, test), the group it belongs to and the
+   text the review sidebar shows. doop cannot nest frames, so the levels are a reading of flat
+   frames; the boxes come from where the frames are. */
+import { useMemo } from 'react'
+import type { Frame, FrameApproval } from '../../shared/types'
+import { reviewStatusOf, type ReviewStatus } from '../../shared/reviewStatus'
+import { useStore } from '../lib/store'
+
+export interface Box {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface ReviewTest {
+  frameId: string
+  testId: string
+  title: string
+  /** one sentence: what the test shows (map.json's summary) */
+  summary: string
+  /** the scenario text of the .plain test, word for word: its description and its steps */
+  description: string
+  steps: string[]
+  action: string | null
+  stale: boolean
+  groupId: string
+  box: Box
+  approval: FrameApproval | null | undefined
+  status: ReviewStatus
+  /** the frame's HTML: the states the sidebar shows a thumbnail of */
+  html: string
+}
+
+export interface ReviewGroup {
+  id: string
+  title: string
+  description: string
+  areaTitle: string
+  /** the group's frame, and the box around it and its tests */
+  frameId: string | null
+  box: Box
+  tests: ReviewTest[]
+  accepted: number
+}
+
+export interface ReviewModel {
+  title: string
+  description: string
+  groups: ReviewGroup[]
+  /** every test in reading order: group by group */
+  tests: ReviewTest[]
+  accepted: number
+  /** the box around every group */
+  box: Box
+  frameIds: { app: string | null; areas: string[] }
+}
+
+type Meta = Record<string, unknown> & { level?: string }
+
+const META = /<script type="application\/json" id="plainsight-meta">([\s\S]*?)<\/script>/
+const metaCache = new Map<string, { html: string; meta: Meta | null }>()
+
+/** A frame's plainsight metadata, or null when it has none. Parsed once per HTML. */
+export function frameMeta(frame: Pick<Frame, 'id' | 'html'>): Meta | null {
+  const cached = metaCache.get(frame.id)
+  if (cached?.html === frame.html) return cached.meta
+  let meta: Meta | null = null
+  const match = META.exec(frame.html)
+  if (match) {
+    try {
+      meta = JSON.parse(match[1]!) as Meta
+    } catch {
+      meta = null
+    }
+  }
+  metaCache.set(frame.id, { html: frame.html, meta })
+  return meta
+}
+
+const str = (value: unknown) => (typeof value === 'string' ? value : '')
+const boxOf = (f: Box): Box => ({ x: f.x, y: f.y, width: f.width, height: f.height })
+
+export function union(boxes: Box[]): Box {
+  if (!boxes.length) return { x: 0, y: 0, width: 1, height: 1 }
+  const x = Math.min(...boxes.map((b) => b.x))
+  const y = Math.min(...boxes.map((b) => b.y))
+  return {
+    x,
+    y,
+    width: Math.max(...boxes.map((b) => b.x + b.width)) - x,
+    height: Math.max(...boxes.map((b) => b.y + b.height)) - y,
+  }
+}
+
+/** The review model of a canvas's frames, or null when none carries plainsight metadata. */
+export function buildReviewModel(frames: readonly Frame[]): ReviewModel | null {
+  let app: { frame: Frame; meta: Meta } | null = null
+  const areas: string[] = []
+  const groupFrames = new Map<string, { frame: Frame; meta: Meta }>()
+  const tests: ReviewTest[] = []
+  for (const frame of frames) {
+    const meta = frameMeta(frame)
+    if (!meta) continue
+    if (meta.level === 'app') app = { frame, meta }
+    else if (meta.level === 'area') areas.push(frame.id)
+    else if (meta.level === 'group') groupFrames.set(str(meta.group), { frame, meta })
+    else if (meta.level === 'test')
+      tests.push({
+        frameId: frame.id,
+        testId: str(meta.testId),
+        title: str(meta.title) || frame.name,
+        summary: str(meta.summary),
+        description: str(meta.description),
+        steps: Array.isArray(meta.steps) ? meta.steps.map(str) : [],
+        action: typeof meta.action === 'string' ? meta.action : null,
+        stale: meta.stale === true,
+        groupId: str(meta.group),
+        box: boxOf(frame),
+        approval: frame.approval,
+        status: reviewStatusOf(frame.approval),
+        html: frame.html,
+      })
+  }
+  if (!tests.length && !groupFrames.size) return null
+
+  /* groups in the app's order, else top to bottom, left to right */
+  const ids = new Set([...groupFrames.keys(), ...tests.map((t) => t.groupId)])
+  const appOrder = Array.isArray(app?.meta.groups) ? (app.meta.groups as unknown[]).map(str) : []
+  const place = (id: string) => {
+    const g = groupFrames.get(id)?.frame ?? tests.find((t) => t.groupId === id)?.box
+    return g ? [g.y, g.x] : [0, 0]
+  }
+  const order = [...ids].sort((a, b) => {
+    const ia = appOrder.indexOf(a)
+    const ib = appOrder.indexOf(b)
+    if (ia >= 0 || ib >= 0) return (ia < 0 ? Infinity : ia) - (ib < 0 ? Infinity : ib)
+    const [ya, xa] = place(a)
+    const [yb, xb] = place(b)
+    return ya! - yb! || xa! - xb!
+  })
+
+  const groups: ReviewGroup[] = order.map((id) => {
+    const g = groupFrames.get(id)
+    const own = tests.filter((t) => t.groupId === id)
+    const listed = Array.isArray(g?.meta.tests) ? (g.meta.tests as unknown[]).map(str) : []
+    own.sort((a, b) => {
+      const ia = listed.indexOf(a.testId)
+      const ib = listed.indexOf(b.testId)
+      if (ia >= 0 && ib >= 0) return ia - ib
+      return a.box.y - b.box.y || a.box.x - b.box.x
+    })
+    return {
+      id,
+      title: str(g?.meta.title) || id,
+      description: str(g?.meta.description),
+      areaTitle: str(g?.meta.areaTitle),
+      frameId: g?.frame.id ?? null,
+      box: union([...(g ? [boxOf(g.frame)] : []), ...own.map((t) => t.box)]),
+      tests: own,
+      accepted: own.filter((t) => t.status === 'accepted').length,
+    }
+  })
+  const ordered = groups.flatMap((g) => g.tests)
+  return {
+    title: str(app?.meta.title) || 'App',
+    description: str(app?.meta.description),
+    groups,
+    tests: ordered,
+    accepted: ordered.filter((t) => t.status === 'accepted').length,
+    box: union(groups.map((g) => g.box)),
+    frameIds: { app: app?.frame.id ?? null, areas },
+  }
+}
+
+/** The open canvas's review model, rebuilt when its frames change. */
+export function useReviewModel(): ReviewModel | null {
+  const frames = useStore((s) => s.canvas?.frames)
+  return useMemo(() => (frames ? buildReviewModel(frames) : null), [frames])
+}

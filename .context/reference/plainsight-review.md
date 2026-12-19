@@ -25,8 +25,22 @@ does not is hidden.
 - Every edit: an editor's role reads as `view` (`roleOf`), and the canvas keyboard runs no command.
 
 What stays: the frames rendering their HTML, and pan and zoom. Any press pans, frame or paper; a press that
-does not move is a click, reported at its world point to the review panel (`src/plainsight/reviewClick.ts`).
-The stage keeps room for the review bar and panel (`src/plainsight/reviewLayout.ts`).
+does not move is a click, reported at its world point to the review sidebar (`src/plainsight/reviewClick.ts`).
+The stage keeps room for the sidebar (`src/plainsight/reviewLayout.ts`).
+
+## Levels and the sidebar
+
+One sidebar down the right edge (`ReviewSidebar.tsx`), and nothing else over the canvas. The frames say what
+they are in `<script type="application/json" id="plainsight-meta">`, which push_doop writes: their level
+(app, area, group, test), group, test id and text. `reviewModel.ts` reads it into the app, its groups in order
+and each group's tests, with the box around each; doop cannot nest frames, so a group's box is the one around
+its frame and its tests.
+
+The review is at one level at a time (`reviewFocus.ts`): the app, a group or a test. The breadcrumb, the
+sidebar and a click on the canvas move the camera there (`requestFlyToBox`, a glide fitted to the box), and a
+hand pan or zoom that settles moves the level: a test when the zoom is near the test's fit, a group when it is
+over 0.6 of the group's, else the app. The sidebar's header holds the breadcrumb (each level above the current
+one zooms out to it) and the progress, "N of M tests accepted" with a bar.
 
 ## Statuses and notes
 
