@@ -7,6 +7,10 @@ import { ArrowLeftIcon, ArrowRightIcon } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import type { ReviewStatus } from '../../shared/reviewStatus'
 import { MAX_REVIEW_NOTE } from '../../shared/reviewStatus'
+import type { FrameApproval } from '../../shared/types'
+import { authClient } from '../lib/auth'
+import { MOD_KEY } from '../lib/keys'
+import { useStore } from '../lib/store'
 import { moveTests, type ReviewMove } from './reviewActions'
 import { onReviewClick } from './reviewClick'
 import { clickAt, focusedParts, goApp, goGroup, goTest, goUp, useFollowCamera, useReviewFocus } from './reviewFocus'
@@ -14,6 +18,34 @@ import { useReviewModel, type ReviewGroup, type ReviewModel, type ReviewTest } f
 import { REVIEW_PANEL_W } from './reviewLayout'
 import { statesOf } from './reviewStates'
 import { SpecText, testSource } from './reviewText'
+
+/* A move made from the sidebar (a row, a crumb, Accept, Esc) swaps the level under the keyboard:
+   the new level takes it on its heading, or on the button it came from (Previous, Next), instead
+   of dropping it to the page. A move from the canvas leaves the keyboard where it is. */
+type FocusRequest = 'heading' | 'previous' | 'next'
+let focusRequest: FocusRequest | null = null
+
+function askFocus(request: FocusRequest) {
+  focusRequest = request
+}
+
+function takeFocus(): FocusRequest | null {
+  const request = focusRequest
+  focusRequest = null
+  return request
+}
+
+/** the level's heading, which takes the keyboard when the sidebar moved to it */
+function useLevelHeading() {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (takeFocus()) heading.current?.focus()
+  }, [])
+  return heading
+}
+
+/* a heading takes the keyboard only from the sidebar's moves, so it shows no ring */
+const levelHeading = 'text-[20px] leading-7 font-semibold text-balance wrap-break-word outline-none'
 
 /** A click on the canvas moves the level (clickAt), and Esc goes one level up. */
 function useCanvasClicks(model: ReviewModel | null) {
@@ -25,6 +57,7 @@ function useCanvasClicks(model: ReviewModel | null) {
       if (e.key !== 'Escape' || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
       const target = e.target as HTMLElement | null
       if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
+      if (target?.closest('[data-review-sidebar]')) askFocus('heading')
       goUp(review)
     }
     window.addEventListener('keydown', onKey)
@@ -45,6 +78,7 @@ export function ReviewSidebar() {
   return (
     <aside
       aria-label="Review"
+      data-review-sidebar
       className="absolute inset-y-0 right-0 z-40 flex max-w-full flex-col border-l border-ps-border bg-ps-page text-ps-text"
       style={{ width: REVIEW_PANEL_W }}
     >
@@ -52,13 +86,13 @@ export function ReviewSidebar() {
         <nav aria-label="Breadcrumb">
           <ol className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-2 text-[13px] leading-5">
             {/* the levels above the one in focus, whose heading names it; the name tab names the app */}
-            <Crumb current={level === 'app'} onClick={() => goApp(model)}>
+            <Crumb current={level === 'app'} onClick={() => (askFocus('heading'), goApp(model))}>
               Overview
             </Crumb>
             {group && test && (
               <>
                 <Separator />
-                <Crumb current={false} onClick={() => goGroup(model, group.id)}>
+                <Crumb current={false} onClick={() => (askFocus('heading'), goGroup(model, group.id))}>
                   {group.title}
                 </Crumb>
               </>
@@ -66,7 +100,8 @@ export function ReviewSidebar() {
           </ol>
         </nav>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5 pb-8">
+      {/* long words wrap where they show; the body never scrolls sideways */}
+      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pt-5 pb-8">
         {test ? (
           <TestLevel key={test.testId} model={model} test={test} />
         ) : group ? (
@@ -140,9 +175,12 @@ const tertiary = cn(
 const ARROW = { size: 14 } as const
 
 function AppLevel({ model }: { model: ReviewModel }) {
+  const heading = useLevelHeading()
   return (
     <div>
-      <h2 className="text-[20px] leading-7 font-semibold text-balance">{model.title}</h2>
+      <h2 ref={heading} tabIndex={-1} className={levelHeading}>
+        {model.title}
+      </h2>
       {model.description && (
         <p className="mt-1.5 text-[14px] leading-[21px] text-pretty text-ps-body">{model.description}</p>
       )}
@@ -159,10 +197,10 @@ function AppLevel({ model }: { model: ReviewModel }) {
               )}
               <button
                 type="button"
-                onClick={() => goGroup(model, g.id)}
+                onClick={() => (askFocus('heading'), goGroup(model, g.id))}
                 className="flex w-full items-center gap-3 rounded-[6px] border border-ps-border bg-ps-surface px-4 py-3 text-start hover:border-ps-border-strong focus-visible:outline-2 focus-visible:outline-ps-focus"
               >
-                <span className="min-w-0 flex-1 text-[14px] font-medium">{g.title}</span>
+                <span className="min-w-0 flex-1 text-[14px] font-medium wrap-break-word">{g.title}</span>
                 <Count accepted={g.accepted} total={g.tests.length} />
               </button>
             </div>
@@ -212,15 +250,20 @@ function GroupLevel({ model, group }: { model: ReviewModel; group: ReviewGroup }
   const toReview = group.tests.filter((t) => t.status === 'to-review')
   const flagged = group.tests.filter((t) => t.status === 'flagged').length
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  /* the statuses move as Accept all lands, so only the connection clears its error */
+  const [error, setError] = useSaveError('')
+  const heading = useLevelHeading()
   async function acceptAll() {
     setBusy(true)
+    setError(null)
     setError(await moveTests(toReview, { to: 'accepted' }))
     setBusy(false)
   }
   return (
     <div>
-      <h2 className="text-[20px] leading-7 font-semibold text-balance">{group.title}</h2>
+      <h2 ref={heading} tabIndex={-1} className={levelHeading}>
+        {group.title}
+      </h2>
       {group.description && (
         <p className="mt-1.5 text-[14px] leading-[21px] text-pretty text-ps-body">{group.description}</p>
       )}
@@ -252,11 +295,11 @@ function GroupLevel({ model, group }: { model: ReviewModel; group: ReviewGroup }
           <li key={t.testId}>
             <button
               type="button"
-              onClick={() => goTest(model, t.testId)}
+              onClick={() => (askFocus('heading'), goTest(model, t.testId))}
               className="flex w-full items-center gap-3 rounded-[8px] border border-transparent px-3 py-2.5 text-start hover:border-ps-border hover:bg-ps-surface focus-visible:outline-2 focus-visible:outline-ps-focus"
             >
               <StatusDot status={t.status} />
-              <span className="min-w-0 flex-1 text-[14px]">{t.title}</span>
+              <span className="min-w-0 flex-1 text-[14px] wrap-break-word">{t.title}</span>
               <span className="text-[12px] text-ps-secondary">{STATUS_LABEL[t.status]}</span>
             </button>
           </li>
@@ -273,16 +316,50 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
   const [flagging, setFlagging] = useState(false)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useSaveError(test.status)
+  const userId = authClient.useSession().data?.user.id
+  /* counts the moves asked for: a Cancel makes the one in flight stale */
+  const attempt = useRef(0)
+  const flagButton = useRef<HTMLButtonElement>(null)
+  const previousButton = useRef<HTMLButtonElement>(null)
+  const nextButton = useRef<HTMLButtonElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    const request = takeFocus()
+    if (!request) return
+    const button = request === 'previous' ? previousButton.current : request === 'next' ? nextButton.current : null
+    ;(button && !button.disabled ? button : heading.current)?.focus()
+  }, [])
 
+  /* Accept and Submit go on to the next test; moving back to review stays */
   async function move(to: ReviewMove) {
+    const mine = ++attempt.current
     setBusy(true)
+    setError(null)
     const failed = await moveTests([test], to)
     setBusy(false)
     setError(failed)
-    if (failed) return
+    if (failed || attempt.current !== mine) return
     setFlagging(false)
-    if (next) goTest(model, next.testId)
+    /* the reviewer moved on while it saved: they stay where they went */
+    const now = useReviewFocus.getState().focus
+    if (now.level !== 'test' || now.testId !== test.testId) return
+    if (next && to.to !== 'to-review') {
+      askFocus('heading')
+      goTest(model, next.testId)
+    } else heading.current?.focus()
+  }
+
+  function cancelFlag() {
+    attempt.current++
+    setFlagging(false)
+    requestAnimationFrame(() => flagButton.current?.focus())
+  }
+
+  function go(request: FocusRequest, to: ReviewTest | undefined) {
+    if (!to) return
+    askFocus(request)
+    goTest(model, to.testId)
   }
 
   const after = statesOf(test.html).at(-1)
@@ -290,7 +367,9 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
   return (
     <div>
       <div className="flex items-start gap-3">
-        <h2 className="min-w-0 flex-1 text-[20px] leading-7 font-semibold text-balance">{test.title}</h2>
+        <h2 ref={heading} tabIndex={-1} className={cn(levelHeading, 'min-w-0 flex-1')}>
+          {test.title}
+        </h2>
         <StatusChip status={test.status} />
       </div>
       {after && (
@@ -299,10 +378,14 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
           <StateThumbnail html={after.html} width={after.width} height={after.height} label="Expected result" />
         </figure>
       )}
-      {test.summary && <p className="mt-4 text-[14px] leading-[21px] text-pretty text-ps-body">{test.summary}</p>}
-      {test.status === 'flagged' && test.approval?.note && <Note label="Your flag" text={test.approval.note} />}
+      {test.summary && (
+        <p className="mt-4 text-[14px] leading-[21px] text-pretty wrap-break-word text-ps-body">{test.summary}</p>
+      )}
+      {test.status === 'flagged' && test.approval?.note && (
+        <Note label={flagLabel(test.approval, userId)} text={test.approval.note} />
+      )}
       {test.status === 'to-review' && test.approval?.reopened && test.approval.note && (
-        <Note label="Flagged before this test changed" text={test.approval.note} />
+        <Note label={`${flagLabel(test.approval, userId)}, before this test changed`} text={test.approval.note} />
       )}
       {test.stale && (
         <p className="mt-4 rounded-[8px] bg-ps-stale-soft px-3 py-2 text-[13px] text-ps-stale-ink">
@@ -327,6 +410,17 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
             value={note}
             maxLength={MAX_REVIEW_NOTE}
             onChange={(e) => setNote(e.target.value)}
+            onKeyDown={(e) => {
+              /* Esc backs out of the note only, not a level up (useCanvasClicks skips a textarea) */
+              if (e.key === 'Escape') {
+                e.preventDefault()
+                cancelFlag()
+              } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault()
+                e.currentTarget.form?.requestSubmit()
+              }
+            }}
+            aria-describedby="review-note-keys"
             rows={4}
             className="mt-1.5 w-full resize-y rounded-[8px] border border-ps-control bg-ps-surface px-3 py-2 text-[14px] leading-5 outline-none focus:border-ps-focus"
           />
@@ -334,9 +428,12 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
             <button type="submit" className={primary} disabled={busy || !note.trim()}>
               Submit
             </button>
-            <button type="button" className={tertiary} onClick={() => setFlagging(false)}>
+            <button type="button" className={tertiary} onClick={cancelFlag}>
               Cancel
             </button>
+            <span id="review-note-keys" className="ms-auto text-[12px] text-ps-secondary">
+              {MOD_KEY}Enter to submit
+            </span>
           </div>
         </form>
       ) : (
@@ -350,6 +447,7 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
             {test.status === 'accepted' ? 'Accepted' : 'Accept'}
           </button>
           <button
+            ref={flagButton}
             type="button"
             className={cn(flag, 'flex-1')}
             disabled={busy}
@@ -362,24 +460,37 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
           </button>
         </div>
       )}
+      {!flagging && test.status !== 'to-review' && (
+        /* undoes the decision; a flag's note goes with it, as the server keeps none on a plain review */
+        <button
+          type="button"
+          className={cn(tertiary, '-ms-3 mt-2')}
+          disabled={busy}
+          onClick={() => void move({ to: 'to-review' })}
+        >
+          Move back to review
+        </button>
+      )}
       {error && <p className="mt-2 text-[13px] text-ps-flagged">{error}</p>}
 
       {/* the row sits out by the buttons' padding, so the arrows line up with the column's edges */}
       <div className="-mx-2.5 mt-4 flex items-center justify-between">
         <button
           type="button"
+          ref={previousButton}
           className={cn(tertiary, 'ps-2.5')}
           disabled={!previous}
-          onClick={() => previous && goTest(model, previous.testId)}
+          onClick={() => go('previous', previous)}
         >
           <ArrowLeftIcon {...ARROW} />
           Previous test
         </button>
         <button
           type="button"
+          ref={nextButton}
           className={cn(tertiary, 'pe-2.5')}
           disabled={!next}
-          onClick={() => next && goTest(model, next.testId)}
+          onClick={() => go('next', next)}
         >
           Next test
           <ArrowRightIcon {...ARROW} />
@@ -422,6 +533,31 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
   )
 }
 
+/* the save's error, until it no longer holds: the next move clears it, and so do the connection
+   coming back (the canvas's socket, or the browser back online) and, for a test, its status
+   changing under it (another reviewer, an agent) */
+function useSaveError(status: string) {
+  const connected = useStore((s) => s.connected)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    const online = () => setError(null)
+    window.addEventListener('online', online)
+    return () => window.removeEventListener('online', online)
+  }, [])
+  const [seen, setSeen] = useState({ connected, status })
+  if (seen.connected !== connected || seen.status !== status) {
+    setSeen({ connected, status })
+    if (error && (status !== seen.status || connected)) setError(null)
+  }
+  return [error, setError] as const
+}
+
+/** whose flag a note is: "Your flag", or the flagger's name when it is someone else's */
+function flagLabel(approval: FrameApproval, userId: string | undefined) {
+  if (userId && approval.approvedByUserId === userId) return 'Your flag'
+  return approval.approvedBy ? `Flag from ${approval.approvedBy}` : 'Flag'
+}
+
 function StatusChip({ status }: { status: ReviewStatus }) {
   return (
     <span className="mt-1 inline-flex shrink-0 items-center gap-1.5 rounded-[4px] border border-ps-border bg-ps-surface px-2.5 py-0.5 text-[12px] font-medium">
@@ -435,7 +571,7 @@ function Note({ label, text }: { label: string; text: string }) {
   return (
     <div className="mt-4 rounded-[8px] border border-ps-flagged-edge bg-ps-flagged-soft px-3 py-2">
       <p className="text-[12px] font-semibold text-ps-flagged-ink">{label}</p>
-      <p className="mt-0.5 text-[14px] leading-5 text-pretty whitespace-pre-wrap">{text}</p>
+      <p className="mt-0.5 text-[14px] leading-5 text-pretty wrap-anywhere whitespace-pre-wrap">{text}</p>
     </div>
   )
 }
