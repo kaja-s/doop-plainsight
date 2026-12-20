@@ -2,15 +2,17 @@
    camera that goes with it. The sidebar and the breadcrumb move the camera (goApp, goGroup,
    goTest); zooming or panning by hand moves the level (useFollowCamera), so the sidebar always
    describes what the canvas shows. */
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { create } from 'zustand'
 import { useCamera, type Viewport } from '../lib/camera'
 import { stageViewportSize } from '../lib/framePlacement'
+import { frameHtmlReady } from '../lib/pages'
 import { MAX_ZOOM, MIN_ZOOM } from '../lib/layoutZoom'
 import { useStore } from '../lib/store'
 import { fitBox } from '../lib/viewFit'
-import type { Box, ReviewModel } from './reviewModel'
-import { REVIEW_INSETS } from './reviewLayout'
+import type { Frame } from '../../shared/types'
+import { buildReviewModel, type Box, type ReviewModel } from './reviewModel'
+import { REVIEW_FIT_MAX_ZOOM, REVIEW_INSETS } from './reviewLayout'
 
 export type ReviewFocus = { level: 'app' } | { level: 'group'; groupId: string } | { level: 'test'; testId: string }
 
@@ -123,10 +125,13 @@ export function clickAt(model: ReviewModel, at: { x: number; y: number }) {
   if (!hitTest && level === 'test') goUp(model)
 }
 
-/** the zoom that fits a box into the part of the stage the sidebar leaves */
-function fitZoom(box: Box): number {
-  return fitBox(box, stageViewportSize(), REVIEW_INSETS, { min: 0, max: Infinity }).zoom
+/** the camera that fits a box into the part of the stage the sidebar leaves: where a glide to it
+ *  lands (Stage fits a box with the same insets and cap) */
+function reviewFit(box: Box): Viewport {
+  return fitBox(box, stageViewportSize(), REVIEW_INSETS, { min: MIN_ZOOM, max: REVIEW_FIT_MAX_ZOOM })
 }
+
+const fitZoom = (box: Box) => reviewFit(box).zoom
 
 /* how close to a box's own fit the camera must be to be at its level: a test at nearly its fit
    (the camera a click on it lands on), a group at well under its own, so a group of one test
@@ -165,8 +170,37 @@ export function focusForCamera(model: ReviewModel): ReviewFocus {
   return { level: 'app' }
 }
 
+/* entering the canvas (Stage, on page entry): the camera saved from the last visit, or none. The
+   frames' HTML, where the review is read from, may still be on its way, so the entry settles once
+   all of it is there: a first visit opens on the overview, fitted as Esc fits it, and a saved
+   camera (a reload, even mid-glide, Back, a second visit) keeps its place and shows the level it is
+   at, by the same rule as after a hand pan. Either way the sidebar and the canvas agree from the
+   first paint that draws the review. */
+let entering: { restored: boolean } | null = null
+
+export function enterReview(frames: readonly Frame[], restored: boolean) {
+  entering = { restored }
+  const model = buildReviewModel(frames)
+  if (model) settleEntry(model)
+}
+
+function settleEntry(model: ReviewModel) {
+  if (!entering) return
+  // the review is read from every frame's HTML, which comes in batches
+  const state = useStore.getState()
+  if (!state.canvas?.frames.every((f) => frameHtmlReady(state, f.id))) return
+  const { restored } = entering
+  entering = null
+  if (!restored) useStore.getState().setViewport(reviewFit(model.box))
+  setFocus(focusForCamera(model))
+}
+
 /** Follow the camera: a hand pan or zoom that settles on another group or test moves the level. */
 export function useFollowCamera(model: ReviewModel | null) {
+  /* before the paint that first draws the review */
+  useLayoutEffect(() => {
+    if (model) settleEntry(model)
+  }, [model])
   useEffect(() => {
     if (!model) return
     let timer: ReturnType<typeof setTimeout> | undefined

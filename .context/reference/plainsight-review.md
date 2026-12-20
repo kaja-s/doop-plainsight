@@ -41,8 +41,12 @@ its frame and its tests.
 
 The review is at one level at a time (`reviewFocus.ts`): the app, a group or a test. The breadcrumb, the
 sidebar and a click on the canvas move the camera there (`requestFlyToBox`, a 400 ms ease-in-out glide fitted
-to the box with padding), and a hand pan or zoom that settles moves the level: a test when the zoom is near
-the test's fit, a group when it is over 0.6 of the group's, else the app. The sidebar's header holds the
+to the box with padding, at no more than 100%: `REVIEW_FIT_MAX_ZOOM`), and a hand pan or zoom that settles moves
+the level: a test when the zoom is near the test's fit, a group when it is over 0.6 of the group's, else the app.
+The level is measured against the same capped fit the glide lands on, so a camera that lands on a level reads as
+that level. A first visit opens on the overview, fitted as Esc fits it; a camera saved from the last visit (a
+reload, even mid-glide, or Back) keeps its place, and the level is read from it by the same rule, once the
+frames' HTML is in (`enterReview`). The sidebar's header holds the
 breadcrumb: the levels above the current one, each zooming out to it, from "Overview" (the name tab names
 the app); the heading below names the current level, so no name shows twice.
 
@@ -56,9 +60,18 @@ The sidebar's body follows the level, and shows only what that level needs:
   its tests with a status dot each.
 - Test: its name and status, an "Expected result" thumbnail (the last state, its own HTML scaled down and
   inert), the one-sentence description, Accept and Flag (a note field with Submit), Previous and Next. Accept
-  and Submit go on to the next test. "Show steps", closed at first, holds the test's text word for word from
-  its .plain file, its last step, and where the file is (`reviewActions.ts`, `reviewStates.ts`,
-  `reviewText.tsx`).
+  and Submit go on to the next test, unless the reviewer has moved elsewhere while it saved. An accepted or
+  flagged test has "Move back to review", which undoes the decision and stays on the test; a flag's note
+  goes with it. A note reads "Your flag" when it is the reviewer's own, else "Flag from" its author. In the
+  note field Esc cancels (not a level up) and ⌘/Ctrl+Enter submits. "Show steps", closed at first, holds the
+  test's text word for word from its .plain file, its last step, and where the file is (`reviewActions.ts`,
+  `reviewStates.ts`, `reviewText.tsx`).
+
+A move made in the sidebar (a group or test row, a crumb, Accept, Submit, Move back, Esc) puts the keyboard
+on the new level's heading (Previous and Next keep it on their own button); a move on the canvas leaves it
+where it is. A save that fails says why in plain words under the buttons (`reviewActions.ts` turns the
+server's answers into sentences); the next move, the connection coming back, or the test's status changing
+clears it. Long words in notes and titles wrap; the sidebar never scrolls sideways.
 
 ## The canvas by level
 
@@ -76,8 +89,9 @@ the same on screen at any zoom (`LIFT`); corners are 8px on screen. Each frame's
 - App: no test frames, only the blocks and their cards.
 - Group: that group's tests at full strength, its block selected (the soft green fill, a 2px ink border); the other
   groups dimmed.
-- Test: that test's HTML live (`FrameSurface` lifts its shield: the only frame that takes the pointer), a 2px
-  ink border round it, the camera centred on it; its neighbours dimmed.
+- Test: that test's HTML, a 2px ink border round it, the camera centred on it; its neighbours dimmed. No frame
+  is live: every frame is `inert` (`FrameView`), so a wheel, pinch or drag over the test moves the camera, and
+  the keyboard goes from the zoom buttons to the sidebar.
 
 Once its group is open, a test's badge sits in its card's top-right corner (it cross-fades from the placeholder's): a green check when accepted, a red flag when flagged,
 nothing to review. What a click goes to is lit on hover, with a pointer cursor.

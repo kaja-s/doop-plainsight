@@ -2,6 +2,8 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { reviewActive, roleOf, toolAllowed, useStore } from '../lib/store'
 import { ReviewBlocks, ReviewMarks } from '../plainsight/ReviewCanvas'
 import { ReviewDots } from '../plainsight/ReviewDots'
+import { enterReview } from '../plainsight/reviewFocus'
+import { REVIEW_FIT_MAX_ZOOM } from '../plainsight/reviewLayout'
 import { useCamera, type Viewport } from '../lib/camera'
 import { CanvasViews } from '../lib/canvasViews'
 import { editorViews } from '../lib/editorSession'
@@ -567,7 +569,7 @@ export function Stage({
     el: HTMLDivElement,
     from: { x: number; y: number; zoom: number },
   ): { x: number; y: number; zoom: number } | undefined {
-    if ('box' in req) return fitView(el, req.box, 1)
+    if ('box' in req) return fitView(el, req.box, REVIEW_FIT_MAX_ZOOM)
     if ('point' in req) {
       return {
         x: el.clientWidth / 2 - req.point.x * from.zoom,
@@ -773,9 +775,23 @@ export function Stage({
     if (cameraPage.current === activePageId) return
     cameraPage.current = activePageId
     const saved = pageCameras.get(activePageId, stageSizeRef.current)
+    const frames = currentPageCanvas()?.frames ?? []
     if (saved) setViewport(saved)
-    else fitFrames(currentPageCanvas()?.frames ?? [], true)
-  }, [canvasId, activePageId, pageLoading, fitFrames, focusFrame, focusPoint, linkSearch, setViewport, pageCameras])
+    else fitFrames(frames, true)
+    /* plainsight review mode: a first visit opens on the overview, the level follows the camera */
+    if (review) enterReview(frames, !!saved)
+  }, [
+    canvasId,
+    activePageId,
+    pageLoading,
+    fitFrames,
+    focusFrame,
+    focusPoint,
+    linkSearch,
+    setViewport,
+    pageCameras,
+    review,
+  ])
 
   /* wheel: pan / pinch-zoom — needs a non-passive listener. Trackpads fire
      wheel events faster than the display refreshes, so deltas accumulate and

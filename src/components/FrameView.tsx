@@ -248,6 +248,9 @@ export const FrameView = memo(function FrameView({
         } as React.CSSProperties
       }
       onContextMenu={review ? undefined : onContextMenu}
+      /* review mode: the frames are pictures of the app, out of the tab order and the pointer's
+         way (its iframe and any nested in its HTML too); the review sidebar is the keyboard's */
+      inert={review || undefined}
     >
       {!review &&
         selected &&

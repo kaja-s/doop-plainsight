@@ -7,7 +7,7 @@
 
    - app: no test frames; each block's card, readable at any zoom
    - group: that group's tests, small; the other groups dimmed
-   - test: that test's live HTML, its neighbours dimmed */
+   - test: that test's HTML, its neighbours dimmed */
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { useEffect, type CSSProperties } from 'react'
@@ -15,10 +15,10 @@ import { cn } from '@/lib/utils'
 import { focusedParts, useReviewFocus } from './reviewFocus'
 import { useReviewModel, type Box, type ReviewModel, type ReviewTest } from './reviewModel'
 
-/** how a frame shows in review mode: its opacity, and whether its HTML takes the pointer */
+/** how a frame shows in review mode. No frame takes the pointer or the keyboard (FrameView makes
+ *  each inert), so a wheel, a pinch or a drag over the test in focus moves the camera as anywhere. */
 export interface ReviewLook {
   opacity: number
-  live: boolean
 }
 
 export const useReviewLooks = create<{ looks: Record<string, ReviewLook> }>(() => ({ looks: {} }))
@@ -32,7 +32,7 @@ const OTHER_GROUP = 0.4
 
 function looksFor(model: ReviewModel, focus: ReturnType<typeof focusedParts>) {
   const looks: Record<string, ReviewLook> = {}
-  const hidden = { opacity: 0, live: false }
+  const hidden = { opacity: 0 }
   for (const id of [model.frameIds.app, ...model.frameIds.areas]) if (id) looks[id] = hidden
   for (const g of model.groups) {
     if (g.frameId) looks[g.frameId] = hidden
@@ -42,10 +42,8 @@ function looksFor(model: ReviewModel, focus: ReturnType<typeof focusedParts>) {
         focus.level === 'app' || !inGroup
           ? hidden
           : focus.level === 'group'
-            ? { opacity: 1, live: false }
-            : t.testId === focus.test?.testId
-              ? { opacity: 1, live: true }
-              : { opacity: NEIGHBOUR, live: false }
+            ? { opacity: 1 }
+            : { opacity: t.testId === focus.test?.testId ? 1 : NEIGHBOUR }
     }
   }
   return looks
