@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { reviewActive, roleOf, toolAllowed, useStore } from '../lib/store'
 import { ReviewBlocks, ReviewMarks } from '../plainsight/ReviewCanvas'
+import { ReviewDots } from '../plainsight/ReviewDots'
 import { useCamera, type Viewport } from '../lib/camera'
 import { CanvasViews } from '../lib/canvasViews'
 import { editorViews } from '../lib/editorSession'
@@ -1090,6 +1091,8 @@ export function Stage({
             style={pixelGridLines(1)}
             ref={pixelGridRef}
           />
+          {/* plainsight review mode: the ground's dot grid, under the world */}
+          {review && <ReviewDots />}
           {/* `world` is likewise a behaviour hook: pan hit-testing checks
             classList.contains('world') to tell background from frame */}
           <div className="world absolute left-0 top-0 origin-top-left data-rezoom:**:transition-none!" ref={worldRef}>
