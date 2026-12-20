@@ -107,7 +107,10 @@ import { AGENTS_MIN, LAYERS_MIN, fitPanelWidths } from '../lib/panelWidths'
 import { loadCanvasFonts } from '../lib/customFonts'
 import { t as translate, useT } from '../lib/i18n'
 import { NO_INSETS, type StageInsets } from '../lib/viewFit'
+import { pinTheme } from '../lib/theme'
 import { REVIEW_INSETS } from '../plainsight/reviewLayout'
+import { ReviewTopBar } from '../plainsight/ReviewTopBar'
+import { ReviewZoom } from '../plainsight/ReviewZoom'
 import { ReviewSidebar } from '../plainsight/ReviewSidebar'
 import { usePanelLayout } from '../lib/panelLayout'
 import { ImportModal } from '../components/import/ImportModal'
@@ -234,6 +237,12 @@ export function CanvasPage({
   const readOnly = useStore((s) => guest || !canEditOpenCanvas(s))
   /* plainsight review mode: the review bar and panel stand in for the design chrome */
   const review = useStore(reviewActive)
+  /* and it is drawn light only: it pins the light theme while it is open */
+  useEffect(() => {
+    if (!review) return
+    pinTheme('light')
+    return () => pinTheme(null)
+  }, [review])
   const editorReady = useStore((s) => !guest && s.canvas?.id === canvasId && canEditOpenCanvas(s))
   const isMobile = useIsMobile()
   const mobileGuest = guest && isMobile
@@ -857,6 +866,8 @@ export function CanvasPage({
           panelShortcuts={!isMobile && !layersOpen && !review && <LayersRailToggle docked={docked} />}
           hideTools={review || (mobileGuest && !!loadedCanvasId && guestSheetExpanded)}
         />
+        {review && loadedCanvasId && <ReviewTopBar />}
+        {review && loadedCanvasId && <ReviewZoom />}
         {review && loadedCanvasId && <ReviewSidebar />}
         <div
           className={cn(

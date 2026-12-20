@@ -26,11 +26,14 @@ does not is hidden.
 
 What stays: the frames rendering their HTML, and pan and zoom. Any press pans, frame or paper; a press that
 does not move is a click, reported at its world point to the review sidebar (`src/plainsight/reviewClick.ts`).
-The stage keeps room for the sidebar (`src/plainsight/reviewLayout.ts`).
+The stage keeps room for the sidebar and the name tab (`src/plainsight/reviewLayout.ts`).
 
 ## Levels and the sidebar
 
-One sidebar down the right edge (`ReviewSidebar.tsx`), and nothing else over the canvas. The frames say what
+One sidebar down the right edge (`ReviewSidebar.tsx`); over the canvas only a tab in the top-left corner
+(`ReviewTopBar.tsx`, on the line of the sidebar's breadcrumb) with the project's name and the progress, "N of M
+tests accepted" with a bar, and − and + in the bottom-left, under it (`ReviewZoom.tsx`: one ×1.25 step around the middle of the visible canvas, 180 ms easing out, at once
+under reduced motion; the level follows, as after a hand zoom). The frames say what
 they are in `<script type="application/json" id="plainsight-meta">`, which push_doop writes: their level
 (app, area, group, test), group, test id and text. `reviewModel.ts` reads it into the app, its groups in order
 and each group's tests, with the box around each; doop cannot nest frames, so a group's box is the one around
@@ -40,8 +43,8 @@ The review is at one level at a time (`reviewFocus.ts`): the app, a group or a t
 sidebar and a click on the canvas move the camera there (`requestFlyToBox`, a 400 ms ease-in-out glide fitted
 to the box with padding), and a hand pan or zoom that settles moves the level: a test when the zoom is near
 the test's fit, a group when it is over 0.6 of the group's, else the app. The sidebar's header holds the
-breadcrumb (each level above the current one zooms out to it) and the progress, "N of M tests accepted" with a
-bar.
+breadcrumb: the levels above the current one, each zooming out to it, from "Overview" (the name tab names
+the app); the heading below names the current level, so no name shows twice.
 
 A click on the canvas (`clickAt`): from the app, into the group clicked; in a group, into the test row clicked,
 or into another group; on empty canvas, or outside the test in focus, one level up. Esc goes one level up too.
@@ -62,17 +65,36 @@ The sidebar's body follows the level, and shows only what that level needs:
 The canvas stays visual: blocks, test rows, states and status badges, with no descriptions, spec text or
 controls (`ReviewCanvas.tsx`). Only test frames show; the app, area and group frames stay for doop's design
 view, and review mode draws the rest itself. Under the frames, in world space, a block per group (`ReviewBlocks`);
-over them, in screen pixels, each block's title and accepted/total, a badge per test and what a click goes to
-(`ReviewMarks`). Each frame's opacity comes from `useReviewLooks`, faded over 400 ms with the camera:
+over them, in screen pixels, each block's card and what a click goes to (`ReviewMarks`). The card is laid out
+in screen pixels so it reads the same at any zoom: the block's title (up to two lines) and accepted/total, then,
+until its tests show, a placeholder per test filling the block's width, with the test's badge in its corner.
+Zoomed out (a card under 200px wide, a container query) the title keeps its size on a tab, cut short with an
+ellipsis, and a badge in a short placeholder shrinks, then goes. The ground is dotted, as a whiteboard is (`ReviewDots.tsx`): the dots are held to the world, 24 to 48px apart on
+screen at any zoom, a finer grid fading in as they spread, so a zoom never pops. Blocks and test cards cast a soft shadow,
+the same on screen at any zoom (`LIFT`); corners are 8px on screen. Each frame's opacity comes from `useReviewLooks`, faded over 400 ms with the camera:
 
-- App: no test frames, only the blocks with a faint placeholder per test, and their titles and counts.
-- Group: that group's tests at full strength, its block selected (#F3EFE8, 2px #1F1B16 border); the other
+- App: no test frames, only the blocks and their cards.
+- Group: that group's tests at full strength, its block selected (the soft green fill, a 2px ink border); the other
   groups dimmed.
 - Test: that test's HTML live (`FrameSurface` lifts its shield: the only frame that takes the pointer), a 2px
-  #1F1B16 border round it, the camera centred on it; its neighbours dimmed.
+  ink border round it, the camera centred on it; its neighbours dimmed.
 
-A test's badge sits in its card's top-right corner: a green check when accepted, a red flag when flagged,
+Once its group is open, a test's badge sits in its card's top-right corner (it cross-fades from the placeholder's): a green check when accepted, a red flag when flagged,
 nothing to review. What a click goes to is lit on hover, with a pointer cursor.
+
+## Colours
+
+A light version of ∗codeplain's system (the website playground's `src/design-system/codeplain/`), as tokens in
+`src/plainsight/theme.css` (`bg-ps-surface`, `text-ps-secondary`, …); review components name no colour of their
+own. Neutral greys and ink type (#1A1A1A); codeplain yellow (#E0FF6E, ink type, a deeper yellow hairline) on the
+one filled action of a view (Accept all, Submit), except a test's Accept, which takes its status's green;
+codeplain blue (#0A1FD4) on focus rings; a near-white light green (#E0F5E7) on hovers and the selected block.
+Accepted is a dark green (#134B30: Accept, the check badge, the dot) and a light green (#BAE7CC under dark
+green type: a done count, the all-accepted message): codeplain's green dark and green light with their grey
+taken out, never ∗∗∗plain's fluorescent brand green. The frames
+take the same greys from the canvas's tokens, which push_doop sets, with the page background. Review mode is
+light whatever doop's theme is: `CanvasPage` pins the light theme while a review canvas is open (`pinTheme` in
+`src/lib/theme.ts`), and lets go when it closes.
 
 ## Statuses and notes
 

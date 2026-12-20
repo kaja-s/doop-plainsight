@@ -1,15 +1,16 @@
 /* plainsight review mode on the canvas: what each level shows, drawn around doop's flat frames.
    Only the test frames show; the app, area and group frames stay on the canvas for the design view
    but not here. Each group is a block drawn under its tests (ReviewBlocks, in world space); over
-   everything, in screen pixels, its title and count, a badge per test, the selected test's border,
-   and the areas a click goes to (ReviewMarks). The test frames fade by level (reviewLooks):
+   everything, in screen pixels, each block's card (its title and count, and a placeholder per test
+   with its badge, filling the block), a badge per open test, the selected test's border, and the
+   areas a click goes to (ReviewMarks). The test frames fade by level (reviewLooks):
 
-   - app: no test frames, a faint placeholder for each, and each block's title and count
+   - app: no test frames; each block's card, readable at any zoom
    - group: that group's tests, small; the other groups dimmed
    - test: that test's live HTML, its neighbours dimmed */
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
-import { useEffect } from 'react'
+import { useEffect, type CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
 import { focusedParts, useReviewFocus } from './reviewFocus'
 import { useReviewModel, type Box, type ReviewModel, type ReviewTest } from './reviewModel'
@@ -50,13 +51,23 @@ function looksFor(model: ReviewModel, focus: ReturnType<typeof focusedParts>) {
   return looks
 }
 
-/** corners over a test card follow its own 12px (world) corners; a group's block keeps 14px on screen */
+/* a badge in a placeholder: in its top-right corner; in a placeholder too short for that, smaller
+   and centred down its right edge; in one too short for even that, none */
+const SLOT_BADGE =
+  'absolute end-1.5 top-1.5 [@container(max-height:35px)]:top-1/2 [@container(max-height:35px)]:-translate-y-1/2 [@container(max-height:35px)]:scale-[0.67] [@container(max-height:17px)]:hidden'
+
+/** a soft shadow under the blocks and the test cards, the same on screen at any zoom: they are drawn
+ *  in the world, which scales with the camera, so its lengths are divided by --zoom */
+const onScreen = (n: number) => `calc(${n}px / var(--zoom, 1))`
+export const LIFT = `0 ${onScreen(1)} ${onScreen(2)} rgba(0, 0, 0, 0.08), 0 ${onScreen(4)} ${onScreen(12)} rgba(0, 0, 0, 0.1), 0 ${onScreen(12)} ${onScreen(32)} rgba(0, 0, 0, 0.1)`
+
+/** corners over a test card follow its own 12px (world) corners; a group's block keeps 8px on screen */
 const CARD_RADIUS = 'calc(12px * var(--zoom, 1))'
-const BLOCK_RADIUS = '14px'
+const BLOCK_RADIUS = '8px'
 
 /** An opacity that fades a screen-size mark out as what it sits on shrinks on screen: 0 below
- *  `from` screen px, 1 from `from + over`. A block too narrow for its title and count, or a card too
- *  short for its badge, shows neither, so they never pile onto their neighbours. */
+ *  `from` screen px, 1 from `from + over`. A test card too short for its badge shows none, so
+ *  badges never pile onto their neighbours. */
 function fitsOnScreen(worldSize: number, from: number, over: number) {
   return `clamp(0, calc((var(--zoom, 1) * ${worldSize} - ${from}) / ${over}), 1)`
 }
@@ -71,8 +82,7 @@ function screenBox(b: Box) {
   }
 }
 
-/** Under the frames, in world space: a block per group, and a faint placeholder for each test
- *  whose frame is not showing. Publishes the frames' looks. */
+/** Under the frames, in world space: a block per group. Publishes the frames' looks. */
 export function ReviewBlocks() {
   const model = useReviewModel()
   const focus = useReviewFocus((s) => s.focus)
@@ -91,8 +101,8 @@ export function ReviewBlocks() {
           <div
             key={g.id}
             className={cn(
-              'absolute rounded-[calc(14px/var(--zoom,1))] border-solid',
-              selected ? 'bg-[#F3EFE8]' : 'bg-[#F5F1EB]',
+              'absolute rounded-[calc(8px/var(--zoom,1))] border-solid',
+              selected ? 'bg-ps-soft' : 'bg-ps-block',
             )}
             style={{
               left: g.box.x,
@@ -100,32 +110,14 @@ export function ReviewBlocks() {
               width: g.box.width,
               height: g.box.height,
               borderWidth: selected ? 'calc(2px / var(--zoom, 1))' : 'calc(1px / var(--zoom, 1))',
-              borderColor: selected ? '#1F1B16' : '#E2DACE',
+              borderColor: selected ? 'var(--color-ps-text)' : 'var(--color-ps-border)',
               opacity: parts.level !== 'app' && !current ? OTHER_GROUP : 1,
+              boxShadow: LIFT,
               transition: FADE,
             }}
           />
         )
       })}
-      {model.groups.flatMap((g) =>
-        g.tests.map((t) => {
-          const showing = parts.level !== 'app' && parts.group?.id === g.id
-          return (
-            <div
-              key={t.frameId}
-              className="absolute rounded-[calc(10px/var(--zoom,1))] bg-[#E7E0D6]"
-              style={{
-                left: t.box.x,
-                top: t.box.y,
-                width: t.box.width,
-                height: t.box.height,
-                opacity: showing ? 0 : parts.level === 'app' ? 0.75 : 0.75 * OTHER_GROUP,
-                transition: FADE,
-              }}
-            />
-          )
-        }),
-      )}
     </div>
   )
 }
@@ -142,7 +134,7 @@ export function ReviewMarks({ layer }: { layer: HTMLElement }) {
       key={key}
       aria-label={label}
       data-review-target={key}
-      className="pointer-events-auto absolute cursor-pointer transition-[background-color,box-shadow] duration-150 hover:bg-[#1F1B16]/[0.035] hover:shadow-[inset_0_0_0_1px_#B9AFA3]"
+      className="pointer-events-auto absolute cursor-pointer transition-[background-color,box-shadow] duration-150 hover:bg-ps-soft/40 hover:shadow-[inset_0_0_0_1px_var(--color-ps-border-strong)]"
       style={{ ...screenBox(box), borderRadius: radius }}
     />
   )
@@ -157,42 +149,66 @@ export function ReviewMarks({ layer }: { layer: HTMLElement }) {
               .filter((t) => t.testId !== parts.test?.testId)
               .map((t) => clickable(t.box, `test:${t.testId}`, t.title, CARD_RADIUS)),
       )}
-      {model.groups.map((g) => (
-        <div
-          key={g.id}
-          className="pointer-events-none absolute flex items-center gap-2 overflow-hidden"
-          style={{
-            ...screenBox(g.box),
-            height: 'auto',
-            transform: 'translate(14px, 11px)',
-            maxWidth: `calc(${g.box.width}px * var(--zoom, 1) - 28px)`,
-            opacity: `calc(${parts.level !== 'app' && parts.group?.id !== g.id ? OTHER_GROUP + 0.2 : 1} * ${fitsOnScreen(g.box.width, 120, 60)})`,
-            transition: FADE,
-          }}
-        >
-          <span className="truncate text-[14px] leading-5 font-semibold text-[#1F1B16]">{g.title}</span>
-          <span
-            className={cn(
-              'shrink-0 rounded-full px-2 py-px text-[12px] leading-[18px] font-medium tabular-nums',
-              g.tests.length && g.accepted === g.tests.length
-                ? 'bg-[#E3F1E7] text-[#22603C]'
-                : 'bg-white/80 text-[#6B6259]',
-            )}
+      {model.groups.map((g) => {
+        const open = parts.level !== 'app' && parts.group?.id === g.id
+        const dimmed = parts.level !== 'app' && !open
+        const label = dimmed ? OTHER_GROUP + 0.2 : 1
+        /* the block's own card, laid out in screen px so it reads the same at any zoom: its title
+           and count, then (until its tests show) a placeholder per test filling the width, with
+           the test's badge in its corner. Zoomed out (a card under 200px wide) the title keeps its
+           size on a tab, cut short with an ellipsis, and the placeholders take what is left. */
+        return (
+          <div
+            key={g.id}
+            className="pointer-events-none absolute overflow-hidden @container"
+            style={{ ...screenBox(g.box), borderRadius: BLOCK_RADIUS }}
           >
-            {g.accepted}/{g.tests.length}
-          </span>
-        </div>
-      ))}
+            <div className="flex size-full flex-col gap-2.5 p-2.5 @max-[200px]:gap-1.5 @max-[200px]:p-1.5">
+              <div className="flex items-start gap-2 @max-[200px]:hidden" style={{ opacity: label, transition: FADE }}>
+                <span className="line-clamp-2 min-w-0 text-[14px] leading-5 font-semibold text-balance text-ps-text">
+                  {g.title}
+                </span>
+                <span
+                  className={cn(
+                    'ms-auto shrink-0 rounded-[4px] px-2 py-px text-[12px] leading-[18px] font-medium tabular-nums',
+                    g.tests.length && g.accepted === g.tests.length
+                      ? 'bg-ps-accepted-soft text-ps-accepted-ink'
+                      : 'bg-ps-surface/80 text-ps-secondary',
+                  )}
+                >
+                  {g.accepted}/{g.tests.length}
+                </span>
+              </div>
+              <p
+                aria-hidden
+                className="hidden max-w-full shrink-0 self-start truncate rounded-[4px] border border-ps-border bg-ps-surface px-2 py-1 text-[14px] leading-5 font-semibold text-ps-text shadow-[0_1px_2px_rgba(0,0,0,0.08)] @max-[200px]:block"
+                style={{ opacity: label, transition: FADE }}
+              >
+                {g.title}
+              </p>
+              <div
+                className="flex min-h-0 flex-1 flex-col gap-1.5 @max-[200px]:gap-1"
+                style={{ opacity: open ? 0 : dimmed ? OTHER_GROUP : 1, transition: FADE }}
+              >
+                {g.tests.map((t) => (
+                  <div
+                    key={t.frameId}
+                    className="relative min-h-0 flex-1 rounded-[2px] bg-ps-track [container-type:size]"
+                  >
+                    <Badge test={t} hidden={open} className={SLOT_BADGE} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )
+      })}
       {model.tests.map((t) => (
-        <StatusBadge
-          key={t.frameId}
-          test={t}
-          opacity={parts.level !== 'app' && parts.group?.id !== t.groupId ? OTHER_GROUP + 0.2 : 1}
-        />
+        <StatusBadge key={t.frameId} test={t} open={parts.level !== 'app' && parts.group?.id === t.groupId} />
       ))}
       {parts.level === 'test' && parts.test && (
         <div
-          className="pointer-events-none absolute border-2 border-[#1F1B16]"
+          className="pointer-events-none absolute border-2 border-ps-text"
           style={{ ...screenBox(parts.test.box), borderRadius: CARD_RADIUS }}
         />
       )}
@@ -201,25 +217,32 @@ export function ReviewMarks({ layer }: { layer: HTMLElement }) {
   )
 }
 
-/** A test card's status in its top-right corner: a check for Accepted, a flag for Flagged. */
-function StatusBadge({ test, opacity }: { test: ReviewTest; opacity: number }) {
+/** A test's status: a green check for Accepted, a red flag for Flagged, nothing to review. */
+function Badge({
+  test,
+  hidden,
+  className,
+  style,
+}: {
+  test: ReviewTest
+  /** the copy that is faded out: kept from assistive tech, which reads the one that shows */
+  hidden: boolean
+  className?: string
+  style?: CSSProperties
+}) {
   if (test.status === 'to-review') return null
   const accepted = test.status === 'accepted'
   return (
     <div
       role="img"
       aria-label={accepted ? `${test.title}: accepted` : `${test.title}: flagged`}
+      aria-hidden={hidden || undefined}
       className={cn(
-        'pointer-events-none absolute grid size-6 place-items-center rounded-full text-white shadow-[0_1px_2px_rgba(31,27,22,0.25)]',
-        accepted ? 'bg-[#2E7D4F]' : 'bg-[#B83A2E]',
+        'pointer-events-none grid size-6 place-items-center rounded-full text-white shadow-[0_1px_2px_rgba(0,0,0,0.25)]',
+        accepted ? 'bg-ps-accepted' : 'bg-ps-flagged',
+        className,
       )}
-      style={{
-        left: `calc(var(--vx, 0px) + ${test.box.x + test.box.width}px * var(--zoom, 1))`,
-        top: `calc(var(--vy, 0px) + ${test.box.y}px * var(--zoom, 1))`,
-        transform: 'translate(calc(-100% - 10px), 10px)',
-        opacity: `calc(${opacity} * ${fitsOnScreen(test.box.height, 40, 24)})`,
-        transition: FADE,
-      }}
+      style={style}
     >
       {accepted ? (
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
@@ -239,5 +262,24 @@ function StatusBadge({ test, opacity }: { test: ReviewTest; opacity: number }) {
         </svg>
       )}
     </div>
+  )
+}
+
+/** The badge in a test card's top-right corner, once its group is open; until then the badge sits
+ *  in the test's placeholder on its block, and the two cross-fade with the camera. */
+function StatusBadge({ test, open }: { test: ReviewTest; open: boolean }) {
+  return (
+    <Badge
+      test={test}
+      hidden={!open}
+      className="absolute"
+      style={{
+        left: `calc(var(--vx, 0px) + ${test.box.x + test.box.width}px * var(--zoom, 1))`,
+        top: `calc(var(--vy, 0px) + ${test.box.y}px * var(--zoom, 1))`,
+        transform: 'translate(calc(-100% - 10px), 10px)',
+        opacity: open ? fitsOnScreen(test.box.height, 40, 24) : 0,
+        transition: FADE,
+      }}
+    />
   )
 }

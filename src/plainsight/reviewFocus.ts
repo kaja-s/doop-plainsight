@@ -4,8 +4,9 @@
    describes what the canvas shows. */
 import { useEffect } from 'react'
 import { create } from 'zustand'
-import { useCamera } from '../lib/camera'
+import { useCamera, type Viewport } from '../lib/camera'
 import { stageViewportSize } from '../lib/framePlacement'
+import { MAX_ZOOM, MIN_ZOOM } from '../lib/layoutZoom'
 import { useStore } from '../lib/store'
 import { fitBox } from '../lib/viewFit'
 import type { Box, ReviewModel } from './reviewModel'
@@ -21,12 +22,58 @@ export const FLY_MS = 400
    from the frames it passes on the way */
 let flyingUntil = 0
 
+const reduceMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
 function flyTo(box: Box) {
   // reduced motion: the camera jumps (a 1 ms glide, since 0 reads as "default"); the opacity fades stay
-  const reduce = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const duration = reduce ? 1 : FLY_MS
+  const duration = reduceMotion() ? 1 : FLY_MS
   flyingUntil = performance.now() + duration + 150
   useStore.getState().requestFlyToBox(box, duration)
+}
+
+/* the − and + buttons: doop's own step (1.25), around the middle of the canvas that shows (beside
+   the sidebar, under the bar), easing out in 180 ms; at once under reduced motion. A click while a
+   step runs steps on from where that one lands, and a hand pan or zoom takes over from it. The
+   level follows the camera, as after a hand zoom. */
+const ZOOM_STEP = 1.25
+const ZOOM_MS = 180
+let zooming: { raf: number; zoom: number } | null = null
+
+export function zoomBy(direction: 1 | -1) {
+  // a level's glide lands first
+  if (performance.now() < flyingUntil) return
+  const from = useCamera.getState().viewport
+  const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, (zooming?.zoom ?? from.zoom) * ZOOM_STEP ** direction))
+  if (zooming) cancelAnimationFrame(zooming.raf)
+  zooming = null
+  const stage = stageViewportSize()
+  const cx = REVIEW_INSETS.left + (stage.width - REVIEW_INSETS.left - REVIEW_INSETS.right) / 2
+  const cy = REVIEW_INSETS.top + (stage.height - REVIEW_INSETS.top - REVIEW_INSETS.bottom) / 2
+  // the world point under the middle stays there at every zoom on the way
+  const at = (z: number): Viewport => ({
+    x: cx - (cx - from.x) * (z / from.zoom),
+    y: cy - (cy - from.y) * (z / from.zoom),
+    zoom: z,
+  })
+  if (zoom === from.zoom) return
+  if (reduceMotion()) return useStore.getState().setViewport(at(zoom))
+  const start = performance.now()
+  let wrote = from
+  const step = (now: number) => {
+    // someone else moved the camera since the last frame: theirs wins
+    if (useCamera.getState().viewport !== wrote) return void (zooming = null)
+    const t = Math.min(1, Math.max(0, (now - start) / ZOOM_MS))
+    wrote = at(from.zoom * (zoom / from.zoom) ** (1 - (1 - t) ** 4))
+    useStore.getState().setViewport(wrote)
+    zooming = t < 1 ? { raf: requestAnimationFrame(step), zoom } : null
+  }
+  zooming = { raf: requestAnimationFrame(step), zoom }
+}
+
+/** whether the camera is at doop's zoom limit in that direction (the button turns off) */
+export function atZoomLimit(zoom: number, direction: 1 | -1) {
+  return direction === 1 ? zoom >= MAX_ZOOM : zoom <= MIN_ZOOM
 }
 
 function setFocus(focus: ReviewFocus) {

@@ -6,7 +6,7 @@ export function SpecText({ text }: { text: string }): ReactNode {
   return text.split(/(`[^`]+`|:[A-Za-z][\w-]*:)/g).map((part, i) => {
     if (part.startsWith('`') && part.endsWith('`') && part.length > 1)
       return (
-        <code key={i} className="rounded-[4px] bg-[#EFE9E1] px-1 py-px font-mono text-[0.9em]">
+        <code key={i} className="rounded-[4px] bg-ps-block px-1 py-px font-mono text-[0.9em]">
           {part.slice(1, -1)}
         </code>
       )
