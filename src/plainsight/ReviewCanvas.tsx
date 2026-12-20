@@ -22,7 +22,8 @@ export interface ReviewLook {
 
 export const useReviewLooks = create<{ looks: Record<string, ReviewLook> }>(() => ({ looks: {} }))
 
-const FADE = 'opacity 400ms ease-in-out'
+/** the fades between levels: the camera's 400 ms and its curve (Stage's easeInOutCubic) */
+export const FADE = 'opacity 400ms var(--ease-in-out-cubic)'
 /** the neighbours of the test in focus, in its group */
 const NEIGHBOUR = 0.45
 /** the other groups while one is in focus */
