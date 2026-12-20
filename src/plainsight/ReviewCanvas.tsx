@@ -49,6 +49,17 @@ function looksFor(model: ReviewModel, focus: ReturnType<typeof focusedParts>) {
   return looks
 }
 
+/** corners over a test card follow its own 12px (world) corners; a group's block keeps 14px on screen */
+const CARD_RADIUS = 'calc(12px * var(--zoom, 1))'
+const BLOCK_RADIUS = '14px'
+
+/** An opacity that fades a screen-size mark out as what it sits on shrinks on screen: 0 below
+ *  `from` screen px, 1 from `from + over`. A block too narrow for its title and count, or a card too
+ *  short for its badge, shows neither, so they never pile onto their neighbours. */
+function fitsOnScreen(worldSize: number, from: number, over: number) {
+  return `clamp(0, calc((var(--zoom, 1) * ${worldSize} - ${from}) / ${over}), 1)`
+}
+
 /** world px for a box, in screen px over the stage (the label layer's --vx, --vy and --zoom) */
 function screenBox(b: Box) {
   return {
@@ -125,13 +136,13 @@ export function ReviewMarks({ layer }: { layer: HTMLElement }) {
   const focus = useReviewFocus((s) => s.focus)
   if (!model) return null
   const parts = focusedParts(model, focus)
-  const clickable = (box: Box, key: string, label: string) => (
+  const clickable = (box: Box, key: string, label: string, radius: string) => (
     <div
       key={key}
       aria-label={label}
       data-review-target={key}
-      className="pointer-events-auto absolute cursor-pointer rounded-[12px] transition-[background-color,box-shadow] duration-150 hover:bg-[#1F1B16]/[0.035] hover:shadow-[inset_0_0_0_1px_#B9AFA3]"
-      style={screenBox(box)}
+      className="pointer-events-auto absolute cursor-pointer transition-[background-color,box-shadow] duration-150 hover:bg-[#1F1B16]/[0.035] hover:shadow-[inset_0_0_0_1px_#B9AFA3]"
+      style={{ ...screenBox(box), borderRadius: radius }}
     />
   )
   return createPortal(
@@ -140,10 +151,10 @@ export function ReviewMarks({ layer }: { layer: HTMLElement }) {
           tests from inside one */}
       {model.groups.map((g) =>
         parts.level === 'app' || parts.group?.id !== g.id
-          ? clickable(g.box, `group:${g.id}`, g.title)
+          ? clickable(g.box, `group:${g.id}`, g.title, BLOCK_RADIUS)
           : g.tests
               .filter((t) => t.testId !== parts.test?.testId)
-              .map((t) => clickable(t.box, `test:${t.testId}`, t.title)),
+              .map((t) => clickable(t.box, `test:${t.testId}`, t.title, CARD_RADIUS)),
       )}
       {model.groups.map((g) => (
         <div
@@ -154,7 +165,7 @@ export function ReviewMarks({ layer }: { layer: HTMLElement }) {
             height: 'auto',
             transform: 'translate(14px, 11px)',
             maxWidth: `calc(${g.box.width}px * var(--zoom, 1) - 28px)`,
-            opacity: parts.level !== 'app' && parts.group?.id !== g.id ? OTHER_GROUP + 0.2 : 1,
+            opacity: `calc(${parts.level !== 'app' && parts.group?.id !== g.id ? OTHER_GROUP + 0.2 : 1} * ${fitsOnScreen(g.box.width, 120, 60)})`,
             transition: FADE,
           }}
         >
@@ -180,8 +191,8 @@ export function ReviewMarks({ layer }: { layer: HTMLElement }) {
       ))}
       {parts.level === 'test' && parts.test && (
         <div
-          className="pointer-events-none absolute rounded-[12px] border-2 border-[#1F1B16]"
-          style={screenBox(parts.test.box)}
+          className="pointer-events-none absolute border-2 border-[#1F1B16]"
+          style={{ ...screenBox(parts.test.box), borderRadius: CARD_RADIUS }}
         />
       )}
     </div>,
@@ -205,7 +216,7 @@ function StatusBadge({ test, opacity }: { test: ReviewTest; opacity: number }) {
         left: `calc(var(--vx, 0px) + ${test.box.x + test.box.width}px * var(--zoom, 1))`,
         top: `calc(var(--vy, 0px) + ${test.box.y}px * var(--zoom, 1))`,
         transform: 'translate(calc(-100% - 10px), 10px)',
-        opacity,
+        opacity: `calc(${opacity} * ${fitsOnScreen(test.box.height, 40, 24)})`,
         transition: FADE,
       }}
     >

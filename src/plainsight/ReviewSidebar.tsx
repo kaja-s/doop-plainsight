@@ -1,7 +1,8 @@
 /* plainsight review mode's one sidebar, down the right edge: the breadcrumb and the progress on
    top, then what the level in focus needs (the app, a group, a test). Clicking in it moves the
    canvas; moving the canvas moves it (reviewFocus.ts). */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowLeftIcon, ArrowRightIcon } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import type { ReviewStatus } from '../../shared/reviewStatus'
 import { MAX_REVIEW_NOTE } from '../../shared/reviewStatus'
@@ -43,12 +44,12 @@ export function ReviewSidebar() {
   return (
     <aside
       aria-label="Review"
-      className="absolute inset-y-0 right-0 z-40 flex flex-col border-l border-[#E2DACE] bg-[#FAF8F5] text-[#1F1B16]"
+      className="absolute inset-y-0 right-0 z-40 flex max-w-full flex-col border-l border-[#E2DACE] bg-[#FAF8F5] text-[#1F1B16]"
       style={{ width: REVIEW_PANEL_W }}
     >
       <header className="border-b border-[#E2DACE] px-5 pt-4 pb-4">
         <nav aria-label="Breadcrumb">
-          <ol className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] leading-5">
+          <ol className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-2 text-[13px] leading-5">
             <Crumb current={level === 'app'} onClick={() => goApp(model)}>
               {model.title}
             </Crumb>
@@ -70,7 +71,7 @@ export function ReviewSidebar() {
         </nav>
         <Progress accepted={model.accepted} total={model.tests.length} />
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-8">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5 pb-8">
         {test ? (
           <TestLevel key={test.testId} model={model} test={test} />
         ) : group ? (
@@ -94,7 +95,7 @@ function Crumb({ current, onClick, children }: { current: boolean; onClick?: () 
         <button
           type="button"
           onClick={onClick}
-          className="rounded-[4px] text-[#6B6259] underline-offset-2 hover:text-[#1F1B16] hover:underline focus-visible:outline-2 focus-visible:outline-[#1F1B16]"
+          className="relative rounded-[4px] text-[#6B6259] underline-offset-2 before:absolute before:-inset-y-1 before:inset-x-0 hover:text-[#1F1B16] hover:underline focus-visible:outline-2 focus-visible:outline-[#1F1B16]"
         >
           {children}
         </button>
@@ -137,16 +138,37 @@ function Progress({ accepted, total }: { accepted: number; total: number }) {
 
 /* ---- the levels ---------------------------------------------------------------------------- */
 
-const primary =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-[8px] bg-[#1F1B16] px-4 text-[14px] font-medium text-[#FAF8F5] hover:bg-[#3A332B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F1B16] disabled:cursor-default disabled:opacity-40'
-const secondary =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-[8px] border border-[#D8CFC2] bg-white px-4 text-[14px] font-medium text-[#1F1B16] hover:bg-[#F3EFE8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F1B16] disabled:cursor-default disabled:opacity-40'
+/* Three kinds of button: primary is the decision (Accept, Submit, Accept all), secondary the other
+   decision (Flag), tertiary moves on or backs out (Previous, Next, Cancel) and stays quiet.
+   Each takes the pointer 4px beyond its top and bottom edges (a hit area of 40px or more), and a
+   decision gives a little under the press. */
+const button =
+  'relative inline-flex items-center justify-center rounded-[8px] font-medium before:absolute before:inset-x-0 before:-inset-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F1B16] disabled:cursor-default disabled:opacity-40'
+const decision = 'transition-[scale,background-color] duration-[160ms] ease-out-quint enabled:active:scale-[0.96]'
+const primary = cn(
+  button,
+  decision,
+  'min-h-9 gap-2 bg-[#1F1B16] px-4 text-[14px] text-[#FAF8F5] enabled:hover:bg-[#3A332B]',
+)
+const secondary = cn(
+  button,
+  decision,
+  'min-h-9 gap-2 border border-[#D8CFC2] bg-white px-4 text-[14px] text-[#1F1B16] enabled:hover:bg-[#F3EFE8]',
+)
+const tertiary = cn(
+  button,
+  'min-h-8 gap-1.5 px-3 text-[13px] text-[#6B6259] transition-[background-color,color] duration-[120ms] enabled:hover:bg-[#F3EFE8] enabled:hover:text-[#1F1B16]',
+)
+/** the arrows beside Previous and Next, at doop's own hairline stroke */
+const ARROW = { size: 14 } as const
 
 function AppLevel({ model }: { model: ReviewModel }) {
   return (
     <div>
-      <h2 className="text-[20px] leading-7 font-semibold">{model.title}</h2>
-      {model.description && <p className="mt-1.5 text-[14px] leading-[21px] text-[#3D362E]">{model.description}</p>}
+      <h2 className="text-[20px] leading-7 font-semibold text-balance">{model.title}</h2>
+      {model.description && (
+        <p className="mt-1.5 text-[14px] leading-[21px] text-pretty text-[#3D362E]">{model.description}</p>
+      )}
       <div className="mt-5 grid gap-2">
         {model.groups.map((g, i) => {
           /* the area's title above its first group */
@@ -161,7 +183,7 @@ function AppLevel({ model }: { model: ReviewModel }) {
               <button
                 type="button"
                 onClick={() => goGroup(model, g.id)}
-                className="flex w-full items-center gap-3 rounded-[10px] border border-[#E2DACE] bg-white px-4 py-3 text-left hover:border-[#B9AFA3] focus-visible:outline-2 focus-visible:outline-[#1F1B16]"
+                className="flex w-full items-center gap-3 rounded-[10px] border border-[#E2DACE] bg-white px-4 py-3 text-start hover:border-[#B9AFA3] focus-visible:outline-2 focus-visible:outline-[#1F1B16]"
               >
                 <span className="min-w-0 flex-1 text-[14px] font-medium">{g.title}</span>
                 <Count accepted={g.accepted} total={g.tests.length} />
@@ -221,8 +243,10 @@ function GroupLevel({ model, group }: { model: ReviewModel; group: ReviewGroup }
   }
   return (
     <div>
-      <h2 className="text-[20px] leading-7 font-semibold">{group.title}</h2>
-      {group.description && <p className="mt-1.5 text-[14px] leading-[21px] text-[#3D362E]">{group.description}</p>}
+      <h2 className="text-[20px] leading-7 font-semibold text-balance">{group.title}</h2>
+      {group.description && (
+        <p className="mt-1.5 text-[14px] leading-[21px] text-pretty text-[#3D362E]">{group.description}</p>
+      )}
       <div className="mt-4">
         {toReview.length > 0 ? (
           <button type="button" className={primary} disabled={busy} onClick={acceptAll}>
@@ -238,13 +262,13 @@ function GroupLevel({ model, group }: { model: ReviewModel; group: ReviewGroup }
         )}
         {error && <p className="mt-2 text-[13px] text-[#B83A2E]">{error}</p>}
       </div>
-      <ul className="mt-5 grid gap-1.5">
+      <ul className="-mx-3.25 mt-5 grid gap-1.5">
         {group.tests.map((t) => (
           <li key={t.testId}>
             <button
               type="button"
               onClick={() => goTest(model, t.testId)}
-              className="flex w-full items-center gap-3 rounded-[8px] border border-transparent px-3 py-2.5 text-left hover:border-[#E2DACE] hover:bg-white focus-visible:outline-2 focus-visible:outline-[#1F1B16]"
+              className="flex w-full items-center gap-3 rounded-[8px] border border-transparent px-3 py-2.5 text-start hover:border-[#E2DACE] hover:bg-white focus-visible:outline-2 focus-visible:outline-[#1F1B16]"
             >
               <StatusDot status={t.status} />
               <span className="min-w-0 flex-1 text-[14px]">{t.title}</span>
@@ -281,7 +305,7 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
   return (
     <div>
       <div className="flex items-start gap-3">
-        <h2 className="min-w-0 flex-1 text-[20px] leading-7 font-semibold">{test.title}</h2>
+        <h2 className="min-w-0 flex-1 text-[20px] leading-7 font-semibold text-balance">{test.title}</h2>
         <StatusChip status={test.status} />
       </div>
       {after && (
@@ -290,7 +314,7 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
           <StateThumbnail html={after.html} width={after.width} height={after.height} label="Expected result" />
         </figure>
       )}
-      {test.summary && <p className="mt-4 text-[14px] leading-[21px] text-[#3D362E]">{test.summary}</p>}
+      {test.summary && <p className="mt-4 text-[14px] leading-[21px] text-pretty text-[#3D362E]">{test.summary}</p>}
       {test.status === 'flagged' && test.approval?.note && <Note label="Your flag" text={test.approval.note} />}
       {test.status === 'to-review' && test.approval?.reopened && test.approval.note && (
         <Note label="Flagged before this test changed" text={test.approval.note} />
@@ -321,17 +345,17 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
             rows={4}
             className="mt-1.5 w-full resize-y rounded-[8px] border border-[#D8CFC2] bg-white px-3 py-2 text-[14px] leading-5 outline-none focus:border-[#1F1B16]"
           />
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 flex items-center gap-3">
             <button type="submit" className={primary} disabled={busy || !note.trim()}>
               Submit
             </button>
-            <button type="button" className={secondary} onClick={() => setFlagging(false)}>
+            <button type="button" className={tertiary} onClick={() => setFlagging(false)}>
               Cancel
             </button>
           </div>
         </form>
       ) : (
-        <div className="mt-5 flex gap-2">
+        <div className="mt-5 flex gap-3">
           <button
             type="button"
             className={cn(primary, 'flex-1')}
@@ -355,22 +379,25 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
       )}
       {error && <p className="mt-2 text-[13px] text-[#B83A2E]">{error}</p>}
 
-      <div className="mt-3 flex gap-2">
+      {/* the row sits out by the buttons' padding, so the arrows line up with the column's edges */}
+      <div className="-mx-2.5 mt-4 flex items-center justify-between">
         <button
           type="button"
-          className={cn(secondary, 'flex-1')}
+          className={cn(tertiary, 'ps-2.5')}
           disabled={!previous}
           onClick={() => previous && goTest(model, previous.testId)}
         >
-          ← Previous test
+          <ArrowLeftIcon {...ARROW} />
+          Previous test
         </button>
         <button
           type="button"
-          className={cn(secondary, 'flex-1')}
+          className={cn(tertiary, 'pe-2.5')}
           disabled={!next}
           onClick={() => next && goTest(model, next.testId)}
         >
-          Next test →
+          Next test
+          <ArrowRightIcon {...ARROW} />
         </button>
       </div>
 
@@ -386,7 +413,7 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
             </p>
           )}
           {test.steps.length > 0 && (
-            <ol className="mt-2 list-decimal pl-5">
+            <ol className="mt-2 list-decimal ps-5">
               {test.steps.map((step, i) => (
                 <li key={i}>
                   <SpecText text={step} />
@@ -423,12 +450,12 @@ function Note({ label, text }: { label: string; text: string }) {
   return (
     <div className="mt-4 rounded-[8px] border border-[#EBC9C4] bg-[#FBF1EF] px-3 py-2">
       <p className="text-[12px] font-semibold text-[#8E2F25]">{label}</p>
-      <p className="mt-0.5 text-[14px] leading-5 whitespace-pre-wrap">{text}</p>
+      <p className="mt-0.5 text-[14px] leading-5 text-pretty whitespace-pre-wrap">{text}</p>
     </div>
   )
 }
 
-/** A state at the sidebar's width: its own HTML in a sandboxed frame, scaled down, inert. */
+/** A state at the column's width: its own HTML in a sandboxed frame, scaled down, inert. */
 function StateThumbnail({
   html,
   width,
@@ -440,12 +467,21 @@ function StateThumbnail({
   height: number
   label: string
 }) {
-  const shown = REVIEW_PANEL_W - 40 - 2
+  const box = useRef<HTMLDivElement>(null)
+  const [shown, setShown] = useState(REVIEW_PANEL_W - 40)
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const observer = new ResizeObserver(([entry]) => entry && setShown(entry.contentRect.width))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
   const scale = shown / width
   return (
     <div
-      className="overflow-hidden rounded-[8px] border border-[#E2DACE] bg-white"
-      style={{ width: shown + 2, height: Math.round(height * scale) + 2 }}
+      ref={box}
+      className="overflow-hidden rounded-[8px] bg-white outline-1 -outline-offset-1 outline-black/10"
+      style={{ height: Math.round(height * scale) }}
     >
       <iframe
         sandbox=""
