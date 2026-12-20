@@ -1,0 +1,40 @@
+/* plainsight review mode's colours: a light version of ∗codeplain's system (codeplain.ai's
+   palette, from the website playground's design system). Neutral greys, ink type, codeplain yellow
+   on the one filled action of a view, codeplain blue for focus, green light for soft fills and
+   hovers. The review is light whatever doop's theme is (reviewMode pins it), so these never flip.
+   Utilities: bg-ps-surface, text-ps-secondary, border-ps-border and so on. */
+@theme {
+  /* neutrals, from the page up */
+  --color-ps-page: #f7f7f7; /* the canvas ground and the sidebar */
+  --color-ps-dot: #cfcfcf; /* the canvas ground's dot grid */
+  --color-ps-surface: #ffffff; /* what sits on it: cards, the name tab, the zoom buttons, inputs */
+  --color-ps-block: #f0f0f0; /* a group's block on the canvas, chips and code at rest */
+  --color-ps-track: #e8e8e8; /* the progress bar's track, a test's slot, a press */
+  --color-ps-border: #e3e3e3; /* the one hairline */
+  --color-ps-border-strong: #c6c6c6; /* a hairline under the pointer, the breadcrumb's › */
+  --color-ps-control: #8d8d8d; /* an input's edge and an open status ring (3:1), a disabled icon */
+  --color-ps-secondary: #666666; /* captions, labels, quiet buttons */
+  --color-ps-body: #333333; /* running text */
+  --color-ps-text: #1a1a1a; /* headings, values, the selected ring, the progress fill */
+
+  /* codeplain's brand, as its light pages use it */
+  --color-ps-accent: #e0ff6e; /* codeplain yellow: the one filled action of a view */
+  --color-ps-accent-hover: #cff222;
+  --color-ps-accent-edge: #bfdf1f; /* its hairline, so it holds its shape on white */
+  --color-ps-focus: #0a1fd4; /* codeplain blue: focus rings */
+  --color-ps-soft: #e0f5e7; /* light green, nearly white: hovers and the selected block */
+
+  /* a test's status, as on its badge, its dot and its two buttons. Accepted is a dark green and a
+     light green: codeplain's two (#223936, #c5dcd9) with their grey taken out (OKLCH chroma 0.03 up
+     to 0.06-0.075, hue 158), and never ∗∗∗plain's fluorescent brand green */
+  --color-ps-accepted: #134b30; /* dark green: Accept, the check badge, the dot (white on it 10.1:1) */
+  --color-ps-accepted-hover: #0a3a23;
+  --color-ps-accepted-ink: #134b30; /* dark green on light green: 7.4:1 */
+  --color-ps-accepted-soft: #bae7cc; /* light green: the done count, the all-accepted message */
+  --color-ps-flagged: #b83a2e;
+  --color-ps-flagged-ink: #8e2f25;
+  --color-ps-flagged-soft: #fbf1ef;
+  --color-ps-flagged-edge: #ebc9c4;
+  --color-ps-stale-soft: #fff4d6;
+  --color-ps-stale-ink: #b45309;
+}

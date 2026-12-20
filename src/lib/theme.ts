@@ -43,10 +43,20 @@ export function resolveTheme(theme: Theme): ResolvedTheme {
   return theme === 'system' ? systemTheme() : theme
 }
 
+/* plainsight: a page that is drawn in one theme only (review mode is light)
+   pins it while it is open; the preference stays as it was and comes back
+   when the pin is let go. */
+let pinned: ResolvedTheme | null = null
+
+export function pinTheme(theme: ResolvedTheme | null): void {
+  pinned = theme
+  paint(getTheme())
+}
+
 /* `.dark` on <html> flips the design tokens; color-scheme flips what the
    browser draws itself — scrollbars, native selects, form controls. */
 function paint(theme: Theme): void {
-  const resolved = resolveTheme(theme)
+  const resolved = pinned ?? resolveTheme(theme)
   const root = document.documentElement
   root.classList.toggle('dark', resolved === 'dark')
   root.style.colorScheme = resolved
