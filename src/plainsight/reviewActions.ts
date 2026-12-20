@@ -4,41 +4,80 @@
    may approve, and answers with the frame as it now is. Moving a test back to review sends no
    note, so a flagged test's note goes with its flag. */
 import { DEFAULT_FRAME_STATUSES, findFrameStatus } from '../../shared/frameStatuses'
-import { MAX_REVIEW_NOTE } from '../../shared/reviewStatus'
+import { MAX_REVIEW_NOTE, reviewStatusOf } from '../../shared/reviewStatus'
+import type { Frame } from '../../shared/types'
+import { create } from 'zustand'
 import { api, ApiError } from '../lib/api'
 import { useStore } from '../lib/store'
 import type { ReviewTest } from './reviewModel'
 
 export type ReviewMove = { to: 'accepted' } | { to: 'flagged'; note: string } | { to: 'to-review' }
 
-/** Move tests to a status, one frame after another; the error to show, or null. */
+/** the test frames with a save on its way: their buttons wait, wherever the reviewer has gone meanwhile */
+export const useSaving = create<{ frames: Record<string, true> }>(() => ({ frames: {} }))
+
+const setSaving = (ids: string[], on: boolean) =>
+  useSaving.setState((s) => {
+    const frames = { ...s.frames }
+    for (const id of ids)
+      if (on) frames[id] = true
+      else delete frames[id]
+    return { frames }
+  })
+
+/** Move tests to a status, one frame after another; the error to show, or null. A test with a save
+ *  on its way already is left to it (a second press, a ⌘Enter twice): it would only conflict. */
 export async function moveTests(tests: ReviewTest[], move: ReviewMove): Promise<string | null> {
   const s = useStore.getState()
   const statuses = s.canvas?.frameStatuses ?? DEFAULT_FRAME_STATUSES
   const status = findFrameStatus(statuses, move.to === 'accepted' ? 'approved' : 'review')
   if (!status) return 'This canvas has no status to move the test to.'
+  const saving = useSaving.getState().frames
+  const ids = tests.map((t) => t.frameId).filter((id) => !saving[id])
+  setSaving(ids, true)
   let failed: string | null = null
-  for (const test of tests) {
-    const frame = useStore.getState().canvas?.frames.find((f) => f.id === test.frameId)
-    if (!frame) continue
-    try {
-      const updated =
-        move.to === 'flagged'
-          ? await api.setFrameStatus(frame.id, status.id, frame.updatedAt, move.note)
-          : await api.setFrameStatus(frame.id, status.id, frame.updatedAt)
-      const current = useStore.getState().canvas?.frames.find((f) => f.id === frame.id)
-      /* a newer websocket update may arrive before this answer: keep it */
-      if (current && current.updatedAt <= updated.updatedAt)
-        useStore.getState().patchFrameLocal(frame.id, {
-          approval: updated.approval,
-          updatedAt: updated.updatedAt,
-          updatedBy: updated.updatedBy,
-        })
-    } catch (err) {
-      failed = failureMessage(err)
+  try {
+    for (const id of ids) {
+      const frame = useStore.getState().canvas?.frames.find((f) => f.id === id)
+      if (!frame) continue
+      try {
+        keepNewer(
+          move.to === 'flagged'
+            ? await api.setFrameStatus(frame.id, status.id, frame.updatedAt, move.note)
+            : await api.setFrameStatus(frame.id, status.id, frame.updatedAt),
+        )
+      } catch (err) {
+        /* the test changed meanwhile (another tab, another reviewer): if it is where this move
+           would put it, the move is done */
+        const now = err instanceof ApiError && err.status === 409 ? (err.body.frame as Frame | undefined) : undefined
+        if (now) keepNewer(now)
+        if (!(now && holds(now, move))) failed = failureMessage(err)
+      }
     }
+  } finally {
+    setSaving(ids, false)
   }
   return failed
+}
+
+/** the frame as the server has it, unless a newer websocket update arrived first */
+function keepNewer(frame: Frame) {
+  const current = useStore.getState().canvas?.frames.find((f) => f.id === frame.id)
+  if (current && current.updatedAt <= frame.updatedAt)
+    useStore.getState().patchFrameLocal(frame.id, {
+      approval: frame.approval,
+      updatedAt: frame.updatedAt,
+      updatedBy: frame.updatedBy,
+    })
+}
+
+/** the frame is already where the move would put it */
+export function holds(frame: Pick<Frame, 'approval'>, move: ReviewMove) {
+  const status = reviewStatusOf(frame.approval)
+  if (move.to === 'flagged') return status === 'flagged' && frame.approval?.note === move.note.trim()
+  // moved back to review: without a note, as this move leaves it
+  if (move.to === 'to-review') return status === 'to-review' && !frame.approval?.note
+  return status === 'accepted'
 }
 
 /* the server's answers are written for agents ("note must be text", "not_approver"): the reviewer

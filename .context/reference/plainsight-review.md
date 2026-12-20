@@ -32,7 +32,9 @@ The stage keeps room for the sidebar and the name tab (`src/plainsight/reviewLay
 
 One sidebar down the right edge (`ReviewSidebar.tsx`); over the canvas only a tab in the top-left corner
 (`ReviewTopBar.tsx`, on the line of the sidebar's breadcrumb) with the project's name and the progress, "N of M
-tests accepted" with a bar, and − and + in the bottom-left, under it (`ReviewZoom.tsx`: one ×1.25 step around the middle of the visible canvas, 180 ms easing out, at once
+tests accepted" with a bar (as the room left of the sidebar narrows, measured against the tab's own width, the
+bar goes, then the words "tests accepted", then the name is cut short, and last the count, so the name always
+shows), and − and + in the bottom-left, under it (`ReviewZoom.tsx`: one ×1.25 step around the middle of the visible canvas, 180 ms easing out, at once
 under reduced motion; the level follows, as after a hand zoom). The frames say what
 they are in `<script type="application/json" id="plainsight-meta">`, which push_doop writes: their level
 (app, area, group, test), group, test id and text. `reviewModel.ts` reads it into the app, its groups in order
@@ -42,11 +44,17 @@ its frame and its tests.
 The review is at one level at a time (`reviewFocus.ts`): the app, a group or a test. The breadcrumb, the
 sidebar and a click on the canvas move the camera there (`requestFlyToBox`, a 400 ms ease-in-out glide fitted
 to the box with padding, at no more than 100%: `REVIEW_FIT_MAX_ZOOM`), and a hand pan or zoom that settles moves
-the level: a test when the zoom is near the test's fit, a group when it is over 0.6 of the group's, else the app.
-The level is measured against the same capped fit the glide lands on, so a camera that lands on a level reads as
-that level. A first visit opens on the overview, fitted as Esc fits it; a camera saved from the last visit (a
-reload, even mid-glide, or Back) keeps its place, and the level is read from it by the same rule, once the
-frames' HTML is in (`enterReview`). The sidebar's header holds the
+the level: a test when the zoom is near the test's fit (and past its group's, unless the test is the one in
+focus), a group when it is over 0.6 of the group's, else the app. The level is measured against the same capped
+fit the glide lands on, so a camera that lands on a level reads as that level, and a camera at a test's own fit
+reads as the test even with none in focus (a reload on the only test of its group). A first visit opens on the
+overview, fitted as Esc fits it; a link to a test or a group (`?frame=`, as doop's status notifications send)
+opens on it, fitted as a click on it; a camera saved from the last visit (a reload, even mid-glide, or Back)
+keeps its place, and the level is read from it by the same rule (`enterReview`). The review draws only once
+every frame's HTML is in: until then the canvas shows a plain light screen ("Loading the review…"), never a
+part-read review nor doop's design chrome, so there is nothing to click that the entry would undo. Whether a
+canvas is a review is known only when it arrives, so the browser remembers the canvases it has seen in review
+mode (`ReviewLoading.tsx`); one never opened there shows doop's loading until it arrives. The sidebar's header holds the
 breadcrumb: the levels above the current one, each zooming out to it, from "Overview" (the name tab names
 the app); the heading below names the current level, so no name shows twice.
 
@@ -58,9 +66,13 @@ The sidebar's body follows the level, and shows only what that level needs:
 - App: the app's description and a card per group (by area) with its accepted/total count.
 - Group: its title and description, "Accept all N" (the tests still to review; flagged ones stay flagged) and
   its tests with a status dot each.
-- Test: its name and status, an "Expected result" thumbnail (the last state, its own HTML scaled down and
-  inert), the one-sentence description, Accept and Flag (a note field with Submit), Previous and Next. Accept
-  and Submit go on to the next test, unless the reviewer has moved elsewhere while it saved. An accepted or
+- Test: its name and status, an "Expected result" thumbnail (the last state, its own HTML scaled down,
+  without its scripts, and inert), the one-sentence description, Accept and Flag (a note field with Submit), Previous and Next. Accept
+  and Submit go on to the next test, unless the reviewer has moved elsewhere while it saved, even away and
+  back, or asked for another move. While a test's save is on its way its buttons wait, wherever the reviewer
+  went meanwhile, so a second press or ⌘Enter twice sends nothing more. A save refused because the test
+  changed meanwhile counts as done when the change already put the test where it was going (Move back in two
+  tabs at once). An accepted or
   flagged test has "Move back to review", which undoes the decision and stays on the test; a flag's note
   goes with it. A note reads "Your flag" when it is the reviewer's own, else "Flag from" its author. In the
   note field Esc cancels (not a level up) and ⌘/Ctrl+Enter submits. "Show steps", closed at first, holds the
@@ -69,7 +81,9 @@ The sidebar's body follows the level, and shows only what that level needs:
 
 A move made in the sidebar (a group or test row, a crumb, Accept, Submit, Move back, Esc) puts the keyboard
 on the new level's heading (Previous and Next keep it on their own button); a move on the canvas leaves it
-where it is. A save that fails says why in plain words under the buttons (`reviewActions.ts` turns the
+where it is, and so does an Esc that changes nothing (at the overview). When a save takes away the button that
+holds the keyboard (Accept all, Move back once another tab has moved the test back), the keyboard goes to the
+heading. A save that fails says why in plain words under the buttons (`reviewActions.ts` turns the
 server's answers into sentences); the next move, the connection coming back, or the test's status changing
 clears it. Long words in notes and titles wrap; the sidebar never scrolls sideways.
 

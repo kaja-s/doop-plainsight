@@ -740,10 +740,15 @@ export function Stage({
      the page's frames have arrived from the room. */
   useLayoutEffect(() => {
     if (!canvasId || !activePageId || pageLoading) return
-    if (deepLinkHandled.current && cameraPage.current === activePageId) return
+    if (deepLinkHandled.current && cameraPage.current === activePageId) {
+      /* plainsight review mode turned on with the page open: the review reads the camera as it is */
+      if (review) enterReview({ kind: 'saved' })
+      return
+    }
     const state = useStore.getState()
     if (state.following) {
       cameraPage.current = activePageId
+      if (review) enterReview({ kind: 'saved' })
       return
     }
     const params = deepLinkHandled.current ? null : new URLSearchParams(linkSearch)
@@ -754,6 +759,12 @@ export function Stage({
     const linked = linkedId ? state.comments.find((c) => c.id === linkedId && !c.parentId) : undefined
     const focusId = linked ? linked.frameId : params?.get('frame')
     const target = focusId ? state.canvas?.frames.find((f) => f.id === focusId) : null
+    /* plainsight review mode: a link to a test or a group opens the review on it */
+    if (target && review) {
+      cameraPage.current = activePageId
+      enterReview({ kind: 'frame', frameId: target.id })
+      return
+    }
     if (target) {
       const element = params?.get('element')
       focusFrame(target, isElementId(element) ? elementIdSelector(element) : null)
@@ -779,7 +790,7 @@ export function Stage({
     if (saved) setViewport(saved)
     else fitFrames(frames, true)
     /* plainsight review mode: a first visit opens on the overview, the level follows the camera */
-    if (review) enterReview(frames, !!saved)
+    if (review) enterReview({ kind: saved ? 'saved' : 'first' })
   }, [
     canvasId,
     activePageId,

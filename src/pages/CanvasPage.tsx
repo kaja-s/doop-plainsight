@@ -112,6 +112,8 @@ import { REVIEW_INSETS } from '../plainsight/reviewLayout'
 import { ReviewTopBar } from '../plainsight/ReviewTopBar'
 import { ReviewZoom } from '../plainsight/ReviewZoom'
 import { ReviewSidebar } from '../plainsight/ReviewSidebar'
+import { ReviewLoading, useReviewShell } from '../plainsight/ReviewLoading'
+import { leaveReview } from '../plainsight/reviewFocus'
 import { usePanelLayout } from '../lib/panelLayout'
 import { ImportModal } from '../components/import/ImportModal'
 
@@ -237,12 +239,20 @@ export function CanvasPage({
   const readOnly = useStore((s) => guest || !canEditOpenCanvas(s))
   /* plainsight review mode: the review bar and panel stand in for the design chrome */
   const review = useStore(reviewActive)
+  /* while a review canvas loads, a light screen stands in for the editor (and none of its chrome
+     shows), until the review is ready to draw */
+  const reviewShell = useReviewShell(canvasId)
+  const reviewLook = !reviewShell.chrome
   /* and it is drawn light only: it pins the light theme while it is open */
   useEffect(() => {
-    if (!review) return
+    if (!reviewLook) return
     pinTheme('light')
     return () => pinTheme(null)
-  }, [review])
+  }, [reviewLook])
+  /* a review's entry settles afresh on the next visit */
+  useEffect(() => {
+    if (review) return () => leaveReview()
+  }, [review, canvasId])
   const editorReady = useStore((s) => !guest && s.canvas?.id === canvasId && canEditOpenCanvas(s))
   const isMobile = useIsMobile()
   const mobileGuest = guest && isMobile
@@ -717,7 +727,7 @@ export function CanvasPage({
           bar's pills float below it */}
       <TopBar
         variant={docked ? 'docked' : 'canvas'}
-        className={cn((uiHidden || review) && 'hidden')}
+        className={cn((uiHidden || reviewLook) && 'hidden')}
         style={rulerInset ? { top: rulerInset, left: rulerInset } : undefined}
       >
         <div className="flex min-w-0 items-center gap-2">
@@ -864,15 +874,15 @@ export function CanvasPage({
           bounds={review ? undefined : stageBounds}
           docked={docked && !review}
           panelShortcuts={!isMobile && !layersOpen && !review && <LayersRailToggle docked={docked} />}
-          hideTools={review || (mobileGuest && !!loadedCanvasId && guestSheetExpanded)}
+          hideTools={reviewLook || (mobileGuest && !!loadedCanvasId && guestSheetExpanded)}
         />
-        {review && loadedCanvasId && <ReviewTopBar />}
-        {review && loadedCanvasId && <ReviewZoom />}
+        {review && loadedCanvasId && !reviewShell.loading && <ReviewTopBar />}
+        {review && loadedCanvasId && !reviewShell.loading && <ReviewZoom />}
         {review && loadedCanvasId && <ReviewSidebar />}
         <div
           className={cn(
             'pointer-events-none absolute inset-x-0 bottom-0 top-[50px] max-md:top-14',
-            (uiHidden || review) && 'hidden',
+            (uiHidden || reviewLook) && 'hidden',
           )}
           /* panel offsets are measured from this layer, so moving it past
              the rulers moves every panel with it */
@@ -1033,6 +1043,7 @@ export function CanvasPage({
         </div>
       </div>
 
+      {reviewShell.loading && <ReviewLoading />}
       {guest && loadedCanvasId && (
         <MobileGuestSheet
           launcherVisible={mobileGuest && !uiHidden}

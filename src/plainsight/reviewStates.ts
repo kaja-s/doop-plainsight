@@ -30,3 +30,11 @@ export function statesOf(html: string): StateShot[] {
   cache.set(html, shots)
   return shots
 }
+
+/** A state's HTML with nothing that would run: the thumbnail's sandbox would refuse each script and
+ *  inline handler anyway, and say so in the console every time. Its look is the HTML and the CSS. */
+export function withoutScripts(html: string) {
+  return html
+    .replace(/<script\b[\s\S]*?<\/script\s*>/gi, '')
+    .replace(/<[a-z][^>]*>/gi, (tag) => tag.replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, ''))
+}

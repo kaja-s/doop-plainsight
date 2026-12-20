@@ -2,7 +2,7 @@
    camera that goes with it. The sidebar and the breadcrumb move the camera (goApp, goGroup,
    goTest); zooming or panning by hand moves the level (useFollowCamera), so the sidebar always
    describes what the canvas shows. */
-import { useEffect, useLayoutEffect } from 'react'
+import { useEffect } from 'react'
 import { create } from 'zustand'
 import { useCamera, type Viewport } from '../lib/camera'
 import { stageViewportSize } from '../lib/framePlacement'
@@ -10,13 +10,25 @@ import { frameHtmlReady } from '../lib/pages'
 import { MAX_ZOOM, MIN_ZOOM } from '../lib/layoutZoom'
 import { useStore } from '../lib/store'
 import { fitBox } from '../lib/viewFit'
-import type { Frame } from '../../shared/types'
 import { buildReviewModel, type Box, type ReviewModel } from './reviewModel'
 import { REVIEW_FIT_MAX_ZOOM, REVIEW_INSETS } from './reviewLayout'
 
 export type ReviewFocus = { level: 'app' } | { level: 'group'; groupId: string } | { level: 'test'; testId: string }
 
-export const useReviewFocus = create<{ focus: ReviewFocus }>(() => ({ focus: { level: 'app' } }))
+/** `moves` counts the level changes, so work that outlives a level (a save) can tell whether the
+ *  reviewer moved meanwhile, even away and back; `ready` is the canvas whose review has settled on
+ *  entry (enterReview), and until it is, nothing of the review draws */
+export const useReviewFocus = create<{ focus: ReviewFocus; moves: number; ready: string | null }>(() => ({
+  focus: { level: 'app' },
+  moves: 0,
+  ready: null,
+}))
+
+/** the review of the open canvas has settled on entry: the sidebar, the name tab and the blocks draw */
+export function useReviewReady() {
+  const ready = useReviewFocus((s) => s.ready)
+  return useStore((s) => !!ready && s.canvas?.id === ready)
+}
 
 /** every level change glides there (Stage's fly-to, ease-in-out), fitted with padding */
 export const FLY_MS = 400
@@ -80,7 +92,7 @@ export function atZoomLimit(zoom: number, direction: 1 | -1) {
 
 function setFocus(focus: ReviewFocus) {
   const current = useReviewFocus.getState().focus
-  if (JSON.stringify(current) !== JSON.stringify(focus)) useReviewFocus.setState({ focus })
+  if (JSON.stringify(current) !== JSON.stringify(focus)) useReviewFocus.setState((s) => ({ focus, moves: s.moves + 1 }))
 }
 
 export function goApp(model: ReviewModel) {
@@ -127,11 +139,11 @@ export function clickAt(model: ReviewModel, at: { x: number; y: number }) {
 
 /** the camera that fits a box into the part of the stage the sidebar leaves: where a glide to it
  *  lands (Stage fits a box with the same insets and cap) */
-function reviewFit(box: Box): Viewport {
-  return fitBox(box, stageViewportSize(), REVIEW_INSETS, { min: MIN_ZOOM, max: REVIEW_FIT_MAX_ZOOM })
-}
+const FIT_LIMITS = { min: MIN_ZOOM, max: REVIEW_FIT_MAX_ZOOM }
 
-const fitZoom = (box: Box) => reviewFit(box).zoom
+function reviewFit(box: Box): Viewport {
+  return fitBox(box, stageViewportSize(), REVIEW_INSETS, FIT_LIMITS)
+}
 
 /* how close to a box's own fit the camera must be to be at its level: a test at nearly its fit
    (the camera a click on it lands on), a group at well under its own, so a group of one test
@@ -140,14 +152,47 @@ const TEST_AT = 0.9
 const GROUP_AT = 0.6
 const PAST_GROUP = 1.15
 
+/* a camera at a box's fit: the zoom within 2% of it and the middle of the stage within 8 screen px
+   of the box's (a saved camera is exact; a nudge by hand is not, and falls to the rule above) */
+const SAME_ZOOM = 0.02
+const SAME_MIDDLE = 8
+
+/** how far a camera is from another, in screen px at the middle of the open stage and in zoom */
+function cameraGap(a: Viewport, b: Viewport, stage: { width: number; height: number }) {
+  const mx = REVIEW_INSETS.left + (stage.width - REVIEW_INSETS.right - REVIEW_INSETS.left) / 2
+  const my = REVIEW_INSETS.top + (stage.height - REVIEW_INSETS.bottom - REVIEW_INSETS.top) / 2
+  const world = (v: Viewport) => ({ x: (mx - v.x) / v.zoom, y: (my - v.y) / v.zoom })
+  const wa = world(a)
+  const wb = world(b)
+  return { middle: Math.hypot(wa.x - wb.x, wa.y - wb.y) * a.zoom, zoom: Math.abs(Math.log(a.zoom / b.zoom)) }
+}
+
+/** The camera is where a glide to the test lands, and nearer that than its group's fit: a reload on a
+ *  test in a group of one reads as the test, though the zoom cannot pass its group's. */
+export function atTestFit(vp: Viewport, test: Box, group: Box, stage: { width: number; height: number }) {
+  const toTest = cameraGap(vp, fitBox(test, stage, REVIEW_INSETS, FIT_LIMITS), stage)
+  if (toTest.zoom > SAME_ZOOM || toTest.middle > SAME_MIDDLE) return false
+  const toGroup = cameraGap(vp, fitBox(group, stage, REVIEW_INSETS, FIT_LIMITS), stage)
+  return toTest.middle + toTest.zoom * 100 < toGroup.middle + toGroup.zoom * 100
+}
+
 const distance = (b: Box, p: { x: number; y: number }) =>
   Math.hypot(Math.max(b.x - p.x, 0, p.x - b.x - b.width), Math.max(b.y - p.y, 0, p.y - b.y - b.height))
 
 /** The level the camera shows: the test or group nearest the middle of the open stage, when the
  *  zoom is close to its fit; else the app. */
 export function focusForCamera(model: ReviewModel): ReviewFocus {
-  const vp = useCamera.getState().viewport
-  const stage = stageViewportSize()
+  return levelAt(model, useCamera.getState().viewport, stageViewportSize(), useReviewFocus.getState().focus)
+}
+
+/** focusForCamera's rule, for a camera, a stage and the level held now */
+export function levelAt(
+  model: { groups: { id: string; box: Box; tests: { testId: string; box: Box }[] }[] },
+  vp: Viewport,
+  stage: { width: number; height: number },
+  now: ReviewFocus,
+): ReviewFocus {
+  const fitZoom = (box: Box) => fitBox(box, stage, REVIEW_INSETS, FIT_LIMITS).zoom
   const middle = {
     x: (REVIEW_INSETS.left + (stage.width - REVIEW_INSETS.right - REVIEW_INSETS.left) / 2 - vp.x) / vp.zoom,
     y: (REVIEW_INSETS.top + (stage.height - REVIEW_INSETS.bottom - REVIEW_INSETS.top) / 2 - vp.y) / vp.zoom,
@@ -161,46 +206,85 @@ export function focusForCamera(model: ReviewModel): ReviewFocus {
   if (!group) return { level: 'app' }
   const test = nearest(group.tests)
   // a group of one or two tests fits at nearly a test's zoom, so a test needs the zoom past its
-  // group's too, unless it is the test in focus already
-  const now = useReviewFocus.getState().focus
+  // group's too, unless it is the test in focus already, or the camera is at the test's own fit
   const held = now.level === 'test' && now.testId === test?.testId
-  if (test && vp.zoom >= TEST_AT * fitZoom(test.box) && (held || vp.zoom > PAST_GROUP * fitZoom(group.box)))
+  if (
+    test &&
+    vp.zoom >= TEST_AT * fitZoom(test.box) &&
+    (held || vp.zoom > PAST_GROUP * fitZoom(group.box) || atTestFit(vp, test.box, group.box, stage))
+  )
     return { level: 'test', testId: test.testId }
   if (vp.zoom >= GROUP_AT * fitZoom(group.box)) return { level: 'group', groupId: group.id }
   return { level: 'app' }
 }
 
-/* entering the canvas (Stage, on page entry): the camera saved from the last visit, or none. The
-   frames' HTML, where the review is read from, may still be on its way, so the entry settles once
-   all of it is there: a first visit opens on the overview, fitted as Esc fits it, and a saved
-   camera (a reload, even mid-glide, Back, a second visit) keeps its place and shows the level it is
-   at, by the same rule as after a hand pan. Either way the sidebar and the canvas agree from the
-   first paint that draws the review. */
-let entering: { restored: boolean } | null = null
+/* entering the canvas (Stage, on page entry): a link to a frame, the camera saved from the last
+   visit, or neither. The frames' HTML, where the review is read from, may still be on its way, so
+   the entry settles once all of it is there, and until then nothing of the review draws
+   (useReviewReady; CanvasPage shows a light loading screen): a link to a test or a group opens on
+   it, fitted as a click on it fits it; a first visit opens on the overview, fitted as Esc fits it;
+   and a saved camera (a reload, even mid-glide, Back, a second visit) keeps its place and shows
+   the level it is at, by the same rule as after a hand pan. Either way the sidebar and the canvas
+   agree from the first paint that draws the review, and nothing the reviewer does is undone, since
+   there is nothing to do before it. */
+export type ReviewEntry = { kind: 'first' } | { kind: 'saved' } | { kind: 'frame'; frameId: string }
 
-export function enterReview(frames: readonly Frame[], restored: boolean) {
-  entering = { restored }
-  const model = buildReviewModel(frames)
-  if (model) settleEntry(model)
+let entering: { entry: ReviewEntry; canvasId: string; off: () => void } | null = null
+
+export function enterReview(entry: ReviewEntry) {
+  const canvasId = useStore.getState().canvas?.id
+  if (!canvasId) return
+  // a camera kept as it is (review mode turned on live, the page effect running again) on a review
+  // that has settled: nothing to settle
+  if (entry.kind === 'saved' && !entering && useReviewFocus.getState().ready === canvasId) return
+  leaveReview()
+  // the store changes as the frames' HTML comes in, in batches: settle on the change that completes it
+  entering = { entry, canvasId, off: useStore.subscribe(settleEntry) }
+  settleEntry()
 }
 
-function settleEntry(model: ReviewModel) {
-  if (!entering) return
-  // the review is read from every frame's HTML, which comes in batches
-  const state = useStore.getState()
-  if (!state.canvas?.frames.every((f) => frameHtmlReady(state, f.id))) return
-  const { restored } = entering
+/** the canvas closes or leaves review mode: the next entry starts afresh */
+export function leaveReview() {
+  entering?.off()
   entering = null
-  if (!restored) useStore.getState().setViewport(reviewFit(model.box))
-  setFocus(focusForCamera(model))
+  if (useReviewFocus.getState().ready !== null) useReviewFocus.setState({ ready: null })
+}
+
+function settleEntry() {
+  if (!entering) return
+  const state = useStore.getState()
+  if (state.canvas?.id !== entering.canvasId) return leaveReview()
+  // the review is read from every frame's HTML
+  if (!state.canvas.frames.every((f) => frameHtmlReady(state, f.id))) return
+  const { entry, canvasId, off } = entering
+  off()
+  entering = null
+  const model = buildReviewModel(state.canvas.frames)
+  if (model) {
+    const linked = entry.kind === 'frame' ? linkedLevel(model, entry.frameId) : null
+    if (linked) {
+      // its own camera write is the entry's, not a hand's
+      flyingUntil = performance.now() + 150
+      useStore.getState().setViewport(reviewFit(linked.box))
+      setFocus(linked.focus)
+    } else {
+      if (entry.kind !== 'saved') useStore.getState().setViewport(reviewFit(model.box))
+      setFocus(focusForCamera(model))
+    }
+  }
+  useReviewFocus.setState({ ready: canvasId })
+}
+
+/** the level a link to a frame opens on: its test, or its group; else none (the overview) */
+function linkedLevel(model: ReviewModel, frameId: string): { focus: ReviewFocus; box: Box } | null {
+  const test = model.tests.find((t) => t.frameId === frameId)
+  if (test) return { focus: { level: 'test', testId: test.testId }, box: test.box }
+  const group = model.groups.find((g) => g.frameId === frameId)
+  return group ? { focus: { level: 'group', groupId: group.id }, box: group.box } : null
 }
 
 /** Follow the camera: a hand pan or zoom that settles on another group or test moves the level. */
 export function useFollowCamera(model: ReviewModel | null) {
-  /* before the paint that first draws the review */
-  useLayoutEffect(() => {
-    if (model) settleEntry(model)
-  }, [model])
   useEffect(() => {
     if (!model) return
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -230,4 +314,21 @@ export function focusedParts(model: ReviewModel, focus: ReviewFocus) {
         : undefined
   const level: ReviewFocus['level'] = test ? 'test' : group ? 'group' : 'app'
   return { level, group, test }
+}
+
+/* A save that moves on when it lands (Accept, Submit) moves on only from the view it started in:
+   any level change since (even away and back), or a later move asked for (another save, a Cancel),
+   makes it stale. */
+let movesAsked = 0
+
+/** Starts a move; the answer says, when its save lands, whether the view is still the one it left. */
+export function startMove(): () => boolean {
+  const mine = ++movesAsked
+  const moves = useReviewFocus.getState().moves
+  return () => movesAsked === mine && useReviewFocus.getState().moves === moves
+}
+
+/** a Cancel: the move in flight lands without moving on */
+export function dropMoves() {
+  movesAsked++
 }

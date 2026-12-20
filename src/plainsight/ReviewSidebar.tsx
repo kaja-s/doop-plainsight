@@ -2,7 +2,7 @@
    the one in focus; the progress is on the name tab, ReviewTopBar), then what the level in focus
    needs (the app, a group, a test) under a heading that names it.
    Clicking in it moves the canvas; moving the canvas moves it (reviewFocus.ts). */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeftIcon, ArrowRightIcon } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import type { ReviewStatus } from '../../shared/reviewStatus'
@@ -11,12 +11,24 @@ import type { FrameApproval } from '../../shared/types'
 import { authClient } from '../lib/auth'
 import { MOD_KEY } from '../lib/keys'
 import { useStore } from '../lib/store'
-import { moveTests, type ReviewMove } from './reviewActions'
+import { moveTests, useSaving, type ReviewMove } from './reviewActions'
 import { onReviewClick } from './reviewClick'
-import { clickAt, focusedParts, goApp, goGroup, goTest, goUp, useFollowCamera, useReviewFocus } from './reviewFocus'
+import {
+  clickAt,
+  dropMoves,
+  focusedParts,
+  goApp,
+  goGroup,
+  goTest,
+  goUp,
+  startMove,
+  useFollowCamera,
+  useReviewFocus,
+  useReviewReady,
+} from './reviewFocus'
 import { useReviewModel, type ReviewGroup, type ReviewModel, type ReviewTest } from './reviewModel'
 import { REVIEW_PANEL_W } from './reviewLayout'
-import { statesOf } from './reviewStates'
+import { statesOf, withoutScripts } from './reviewStates'
 import { SpecText, testSource } from './reviewText'
 
 /* A move made from the sidebar (a row, a crumb, Accept, Esc) swaps the level under the keyboard:
@@ -27,6 +39,15 @@ let focusRequest: FocusRequest | null = null
 
 function askFocus(request: FocusRequest) {
   focusRequest = request
+}
+
+/** A move from the sidebar: the keyboard goes to where it lands. A move that changes nothing (Esc at
+ *  the overview) asks for nothing, or a later move from the canvas would take the keyboard. */
+function moveFromSidebar(request: FocusRequest, go: () => void) {
+  const before = useReviewFocus.getState().moves
+  askFocus(request)
+  go()
+  if (useReviewFocus.getState().moves === before) focusRequest = null
 }
 
 function takeFocus(): FocusRequest | null {
@@ -57,8 +78,8 @@ function useCanvasClicks(model: ReviewModel | null) {
       if (e.key !== 'Escape' || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
       const target = e.target as HTMLElement | null
       if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
-      if (target?.closest('[data-review-sidebar]')) askFocus('heading')
-      goUp(review)
+      if (target?.closest('[data-review-sidebar]')) moveFromSidebar('heading', () => goUp(review))
+      else goUp(review)
     }
     window.addEventListener('keydown', onKey)
     return () => {
@@ -68,15 +89,52 @@ function useCanvasClicks(model: ReviewModel | null) {
   }, [model])
 }
 
+/** The keyboard was in the sidebar and what held it went away (a button a save turned off, then
+ *  replaced: Accept all, Move back once another tab moved the test back): it goes to the level's
+ *  heading, not the page. A click or a Tab out of the sidebar lets it go. */
+function useKeepKeyboard(ready: boolean) {
+  const aside = useRef<HTMLElement>(null)
+  const held = useRef(false)
+  useEffect(() => {
+    const el = aside.current
+    if (!el) return
+    const onIn = () => void (held.current = true)
+    const onOut = (e: FocusEvent) => {
+      const left = e.target as HTMLElement
+      /* gone, or turned off while it saves (Chrome drops the keyboard to the page): it was not let go */
+      queueMicrotask(() => {
+        if (left.isConnected && !left.matches(':disabled') && !el.contains(document.activeElement)) held.current = false
+      })
+    }
+    el.addEventListener('focusin', onIn)
+    el.addEventListener('focusout', onOut)
+    return () => {
+      el.removeEventListener('focusin', onIn)
+      el.removeEventListener('focusout', onOut)
+    }
+  }, [ready])
+  useLayoutEffect(() => {
+    const active = document.activeElement
+    if (held.current && (!active || active === document.body))
+      aside.current?.querySelector<HTMLElement>('h2[tabindex="-1"]')?.focus()
+  })
+  return aside
+}
+
 export function ReviewSidebar() {
   const model = useReviewModel()
   const focus = useReviewFocus((s) => s.focus)
-  useFollowCamera(model)
-  useCanvasClicks(model)
-  if (!model) return null
-  const { level, group, test } = focusedParts(model, focus)
+  /* nothing until the review has settled on entry: a part-read model would show the wrong level */
+  const ready = useReviewReady()
+  const review = ready ? model : null
+  useFollowCamera(review)
+  useCanvasClicks(review)
+  const aside = useKeepKeyboard(!!review)
+  if (!review) return null
+  const { level, group, test } = focusedParts(review, focus)
   return (
     <aside
+      ref={aside}
       aria-label="Review"
       data-review-sidebar
       className="absolute inset-y-0 right-0 z-40 flex max-w-full flex-col border-l border-ps-border bg-ps-page text-ps-text"
@@ -86,13 +144,13 @@ export function ReviewSidebar() {
         <nav aria-label="Breadcrumb">
           <ol className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-2 text-[13px] leading-5">
             {/* the levels above the one in focus, whose heading names it; the name tab names the app */}
-            <Crumb current={level === 'app'} onClick={() => (askFocus('heading'), goApp(model))}>
+            <Crumb current={level === 'app'} onClick={() => moveFromSidebar('heading', () => goApp(review))}>
               Overview
             </Crumb>
             {group && test && (
               <>
                 <Separator />
-                <Crumb current={false} onClick={() => (askFocus('heading'), goGroup(model, group.id))}>
+                <Crumb current={false} onClick={() => moveFromSidebar('heading', () => goGroup(review, group.id))}>
                   {group.title}
                 </Crumb>
               </>
@@ -103,11 +161,11 @@ export function ReviewSidebar() {
       {/* long words wrap where they show; the body never scrolls sideways */}
       <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pt-5 pb-8">
         {test ? (
-          <TestLevel key={test.testId} model={model} test={test} />
+          <TestLevel key={test.testId} model={review} test={test} />
         ) : group ? (
-          <GroupLevel key={group.id} model={model} group={group} />
+          <GroupLevel key={group.id} model={review} group={group} />
         ) : (
-          <AppLevel model={model} />
+          <AppLevel model={review} />
         )}
       </div>
     </aside>
@@ -197,7 +255,7 @@ function AppLevel({ model }: { model: ReviewModel }) {
               )}
               <button
                 type="button"
-                onClick={() => (askFocus('heading'), goGroup(model, g.id))}
+                onClick={() => moveFromSidebar('heading', () => goGroup(model, g.id))}
                 className="flex w-full items-center gap-3 rounded-[6px] border border-ps-border bg-ps-surface px-4 py-3 text-start hover:border-ps-border-strong focus-visible:outline-2 focus-visible:outline-ps-focus"
               >
                 <span className="min-w-0 flex-1 text-[14px] font-medium wrap-break-word">{g.title}</span>
@@ -249,15 +307,13 @@ function StatusDot({ status }: { status: ReviewStatus }) {
 function GroupLevel({ model, group }: { model: ReviewModel; group: ReviewGroup }) {
   const toReview = group.tests.filter((t) => t.status === 'to-review')
   const flagged = group.tests.filter((t) => t.status === 'flagged').length
-  const [busy, setBusy] = useState(false)
+  const busy = useSaving((s) => toReview.some((t) => s.frames[t.frameId]))
   /* the statuses move as Accept all lands, so only the connection clears its error */
   const [error, setError] = useSaveError('')
   const heading = useLevelHeading()
   async function acceptAll() {
-    setBusy(true)
     setError(null)
     setError(await moveTests(toReview, { to: 'accepted' }))
-    setBusy(false)
   }
   return (
     <div>
@@ -295,7 +351,7 @@ function GroupLevel({ model, group }: { model: ReviewModel; group: ReviewGroup }
           <li key={t.testId}>
             <button
               type="button"
-              onClick={() => (askFocus('heading'), goTest(model, t.testId))}
+              onClick={() => moveFromSidebar('heading', () => goTest(model, t.testId))}
               className="flex w-full items-center gap-3 rounded-[8px] border border-transparent px-3 py-2.5 text-start hover:border-ps-border hover:bg-ps-surface focus-visible:outline-2 focus-visible:outline-ps-focus"
             >
               <StatusDot status={t.status} />
@@ -315,11 +371,10 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
   const next = model.tests[index + 1]
   const [flagging, setFlagging] = useState(false)
   const [note, setNote] = useState('')
-  const [busy, setBusy] = useState(false)
+  /* a save of this test on its way, from here or from before the reviewer went away and came back */
+  const busy = useSaving((s) => !!s.frames[test.frameId])
   const [error, setError] = useSaveError(test.status)
   const userId = authClient.useSession().data?.user.id
-  /* counts the moves asked for: a Cancel makes the one in flight stale */
-  const attempt = useRef(0)
   const flagButton = useRef<HTMLButtonElement>(null)
   const previousButton = useRef<HTMLButtonElement>(null)
   const nextButton = useRef<HTMLButtonElement>(null)
@@ -333,33 +388,28 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
 
   /* Accept and Submit go on to the next test; moving back to review stays */
   async function move(to: ReviewMove) {
-    const mine = ++attempt.current
-    setBusy(true)
+    /* one save at a time: a second press, or ⌘Enter twice, before the first lands would only conflict */
+    if (useSaving.getState().frames[test.frameId]) return
+    /* the reviewer moves elsewhere while it saves (even away and back), or asks for another move: they
+       stay where they are */
+    const current = startMove()
     setError(null)
     const failed = await moveTests([test], to)
-    setBusy(false)
     setError(failed)
-    if (failed || attempt.current !== mine) return
+    if (failed || !current()) return
     setFlagging(false)
-    /* the reviewer moved on while it saved: they stay where they went */
-    const now = useReviewFocus.getState().focus
-    if (now.level !== 'test' || now.testId !== test.testId) return
-    if (next && to.to !== 'to-review') {
-      askFocus('heading')
-      goTest(model, next.testId)
-    } else heading.current?.focus()
+    if (next && to.to !== 'to-review') moveFromSidebar('heading', () => goTest(model, next.testId))
+    else heading.current?.focus()
   }
 
   function cancelFlag() {
-    attempt.current++
+    dropMoves()
     setFlagging(false)
     requestAnimationFrame(() => flagButton.current?.focus())
   }
 
   function go(request: FocusRequest, to: ReviewTest | undefined) {
-    if (!to) return
-    askFocus(request)
-    goTest(model, to.testId)
+    if (to) moveFromSidebar(request, () => goTest(model, to.testId))
   }
 
   const after = statesOf(test.html).at(-1)
@@ -398,7 +448,7 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
           className="mt-5"
           onSubmit={(e) => {
             e.preventDefault()
-            if (note.trim()) void move({ to: 'flagged', note })
+            if (note.trim() && !busy) void move({ to: 'flagged', note })
           }}
         >
           <label htmlFor="review-note" className="text-[13px] font-medium">
@@ -598,6 +648,7 @@ function StateThumbnail({
     return () => observer.disconnect()
   }, [])
   const scale = shown / width
+  const stillHtml = useMemo(() => withoutScripts(html), [html])
   return (
     <div
       ref={box}
@@ -607,7 +658,7 @@ function StateThumbnail({
       <iframe
         sandbox=""
         title={label}
-        srcDoc={html}
+        srcDoc={stillHtml}
         tabIndex={-1}
         className="pointer-events-none block origin-top-left border-0"
         style={{ width, height, transform: `scale(${scale})` }}

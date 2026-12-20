@@ -38,3 +38,10 @@
   --color-ps-stale-soft: #fff4d6;
   --color-ps-stale-ink: #b45309;
 }
+
+/* the loading screen's word (ReviewLoading) comes in after a moment */
+@keyframes ps-loading-in {
+  from {
+    opacity: 0;
+  }
+}

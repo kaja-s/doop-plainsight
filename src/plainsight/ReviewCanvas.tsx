@@ -12,7 +12,7 @@ import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { useEffect, type CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
-import { focusedParts, useReviewFocus } from './reviewFocus'
+import { focusedParts, useReviewFocus, useReviewReady } from './reviewFocus'
 import { useReviewModel, type Box, type ReviewModel, type ReviewTest } from './reviewModel'
 
 /** how a frame shows in review mode. No frame takes the pointer or the keyboard (FrameView makes
@@ -82,14 +82,16 @@ function screenBox(b: Box) {
 
 /** Under the frames, in world space: a block per group. Publishes the frames' looks. */
 export function ReviewBlocks() {
+  /* nothing until the review has settled on entry (enterReview) */
   const model = useReviewModel()
+  const ready = useReviewReady()
   const focus = useReviewFocus((s) => s.focus)
   const parts = model ? focusedParts(model, focus) : null
   useEffect(() => {
-    if (model && parts) useReviewLooks.setState({ looks: looksFor(model, parts) })
-  }, [model, parts?.level, parts?.group?.id, parts?.test?.testId]) // oxlint-disable-line react-hooks/exhaustive-deps
+    if (model && parts && ready) useReviewLooks.setState({ looks: looksFor(model, parts) })
+  }, [model, ready, parts?.level, parts?.group?.id, parts?.test?.testId]) // oxlint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => useReviewLooks.setState({ looks: {} }), [])
-  if (!model || !parts) return null
+  if (!model || !parts || !ready) return null
   return (
     <div className="pointer-events-none absolute top-0 left-0" data-review-blocks="">
       {model.groups.map((g) => {
@@ -125,7 +127,8 @@ export function ReviewBlocks() {
 export function ReviewMarks({ layer }: { layer: HTMLElement }) {
   const model = useReviewModel()
   const focus = useReviewFocus((s) => s.focus)
-  if (!model) return null
+  const ready = useReviewReady()
+  if (!model || !ready) return null
   const parts = focusedParts(model, focus)
   const clickable = (box: Box, key: string, label: string, radius: string) => (
     <div
