@@ -598,7 +598,9 @@ export function Stage({
     const DURATION = ('box' in flyTo && flyTo.duration) || 700
     const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
     let raf = requestAnimationFrame(function step(now: number) {
-      const k = ease(Math.min(1, (now - start) / DURATION))
+      /* the first frame's timestamp can come before `start`: clamped at 0 too, or a short glide
+         (a 1 ms jump under reduced motion) overshoots wildly for that frame */
+      const k = ease(Math.min(1, Math.max(0, (now - start) / DURATION)))
       setViewport({
         x: from.x + (target.x - from.x) * k,
         y: from.y + (target.y - from.y) * k,

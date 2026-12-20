@@ -22,8 +22,11 @@ export const FLY_MS = 400
 let flyingUntil = 0
 
 function flyTo(box: Box) {
-  flyingUntil = performance.now() + FLY_MS + 150
-  useStore.getState().requestFlyToBox(box, FLY_MS)
+  // reduced motion: the camera jumps (a 1 ms glide, since 0 reads as "default"); the opacity fades stay
+  const reduce = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const duration = reduce ? 1 : FLY_MS
+  flyingUntil = performance.now() + duration + 150
+  useStore.getState().requestFlyToBox(box, duration)
 }
 
 function setFocus(focus: ReviewFocus) {
