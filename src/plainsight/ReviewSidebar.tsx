@@ -128,8 +128,8 @@ function Progress({ accepted, total }: { accepted: number; total: number }) {
         className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#EAE4DA]"
       >
         <div
-          className={cn('h-full rounded-full bg-[#1F1B16] transition-[width] duration-500 ease-out')}
-          style={{ width: `${total ? (accepted / total) * 100 : 0}%` }}
+          className="h-full w-full rounded-full bg-[#1F1B16] transition-transform duration-[250ms] ease-out-quint"
+          style={{ transform: `translateX(-${100 - (total ? (accepted / total) * 100 : 0)}%)` }}
         />
       </div>
     </div>
