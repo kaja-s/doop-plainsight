@@ -804,8 +804,9 @@ function PanelEdge({ width }: { width: number }) {
       <span
         aria-hidden
         className={cn(
-          'absolute inset-y-0 left-[3px] w-[3px] transition-[background-color] duration-[120ms]',
-          held ? 'bg-ps-text' : 'bg-transparent group-hover:bg-ps-border-strong group-focus-visible:bg-ps-focus',
+          /* a grip on the card's edge, not a line down it: the card's corners are round */
+          'absolute top-1/2 left-[2px] h-10 w-[5px] -translate-y-1/2 rounded-full transition-[background-color,height] duration-[150ms] ease-out',
+          held ? 'h-14 bg-ps-text' : 'bg-transparent group-hover:bg-ps-control group-focus-visible:bg-ps-focus',
         )}
       />
     </div>

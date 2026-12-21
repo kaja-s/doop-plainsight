@@ -35,7 +35,7 @@ edge (320px up to 800px or 65% of the window; arrow keys move it, a double click
 localStorage keeps it); fits and zooms keep clear of it at whatever width it has. A test's screenshot in it shows the whole
 laptop screen (16:10) as wide as the sidebar's text column, up to half the state's own size, so a wider
 sidebar shows it bigger while the sidebar's own text keeps its size; an
-API test's response shows as code (`CodeSnippet.tsx`), the lines its step changed marked and only those, with three lines round them (the first twelve when none changed); a "⌃ N lines" pill on the card's top edge and a "⌄ N lines" pill on its bottom edge, shown on hover and keyboard focus, open the rest above or below; over the canvas only a tab in the top-left corner
+API test's response shows as code (`CodeSnippet.tsx`), the lines its step changed marked: a window ten rows tall onto the whole response, opened two rows over the first changed line; a "⌃ N lines" or "⌄ N lines" pill on its top or bottom edge (on hover and keyboard focus) grows it to fifteen rows with a 300 ms glide and lets it scroll, and "Show less" puts it back; over the canvas only a tab in the top-left corner
 (`ReviewTopBar.tsx`) with the project's name and the progress, "N of M
 tests accepted" with a bar (as the room left of the sidebar narrows, measured against the tab's own width, the
 bar goes, then the words "tests accepted", then the name is cut short, and last the count, so the name always
@@ -205,7 +205,7 @@ test change. Re-run the snapshots." (`STALE`). Save errors name what failed and 
 ### The floating sidebar and area tags
 
 The sidebar is a floating card like the name tab: 8px in from the top and bottom, 12px from the right
-(`PANEL_GAP`), 12px corners, the tabs' border and shadow; the stage keeps that gap clear too. On the
+(`PANEL_GAP`), 12px corners, the tabs' border and shadow, and a grip on its left edge (on hover) to drag its width; the stage keeps that gap clear too. On the
 overview every area has its tag (a button that flies to the area, as its heading in the sidebar does): a tag reaches at most to the next one along its row and cuts its name
 short past that (the whole name is its tooltip), and the grid lays a narrow area out at least as wide
 as the middle area, so its tag has room at the zoom that fits the grid.
