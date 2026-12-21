@@ -249,10 +249,11 @@ function AppLevel({ model }: { model: ReviewModel }) {
                 className="flex w-full items-center gap-3 rounded-[6px] border border-ps-border bg-ps-surface px-4 py-3 text-start hover:border-ps-border-strong focus-visible:outline-2 focus-visible:outline-ps-focus"
               >
                 <span className="min-w-0 flex-1 text-[14px] font-medium wrap-break-word">{g.title}</span>
-                <span className="flex shrink-0 items-center gap-1">
-                  <Flags count={g.tests.filter((t) => t.status === 'flagged').length} />
-                  <Count accepted={g.accepted} total={g.tests.length} />
-                </span>
+                <Count
+                  accepted={g.accepted}
+                  total={g.tests.length}
+                  flagged={g.tests.filter((t) => t.status === 'flagged').length}
+                />
               </button>
             </div>
           )
@@ -262,17 +263,30 @@ function AppLevel({ model }: { model: ReviewModel }) {
   )
 }
 
-function Count({ accepted, total }: { accepted: number; total: number }) {
+/** A group's count, accepted of all; with flagged tests, one pill in two parts: a red flag and how many
+ *  are flagged, then the count. One shape for both, so a row's end stays narrow and lines up. */
+function Count({ accepted, total, flagged = 0 }: { accepted: number; total: number; flagged?: number }) {
   const done = total > 0 && accepted === total
   return (
     <span
-      className={cn(
-        'shrink-0 rounded-[4px] px-2 py-0.5 text-[12px] font-medium tabular-nums',
-        done ? 'bg-ps-accepted-soft text-ps-accepted-ink' : 'bg-ps-block text-ps-secondary',
-      )}
-      aria-label={`${accepted} of ${total} accepted`}
+      className="flex h-[22px] shrink-0 overflow-hidden rounded-[4px] text-[12px] leading-[22px] font-medium tabular-nums"
+      aria-label={`${flagged ? `${flagged} flagged, ` : ''}${accepted} of ${total} accepted`}
     >
-      {accepted}/{total}
+      {flagged > 0 && (
+        <span aria-hidden className="flex items-center gap-1 bg-ps-flagged-soft ps-1.5 pe-1.5 text-ps-flagged">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M5 3.5c3-1.4 5.5-1.4 8 0s5 1.4 7 .4v10.6c-2 1-4.5 1-7-.4s-5-1.4-8 0z" />
+            <path d="M5 2v20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+          </svg>
+          {flagged}
+        </span>
+      )}
+      <span
+        aria-hidden
+        className={cn('px-2', done ? 'bg-ps-accepted-soft text-ps-accepted-ink' : 'bg-ps-block text-ps-secondary')}
+      >
+        {accepted}/{total}
+      </span>
     </span>
   )
 }
@@ -299,22 +313,6 @@ function Tally({ tests }: { tests: ReviewTest[] }) {
         </div>
       ))}
     </dl>
-  )
-}
-
-/** A group's flagged tests, beside its count, when it has any: a red dot and the number, so the row's
- *  title keeps its width (the word is read out and on hover). */
-function Flags({ count }: { count: number }) {
-  if (!count) return null
-  return (
-    <span
-      className="flex shrink-0 items-center gap-1 rounded-[4px] bg-ps-flagged-soft px-1.5 py-0.5 text-[12px] font-medium text-ps-flagged tabular-nums"
-      aria-label={`${count} flagged`}
-      title={`${count} flagged`}
-    >
-      <span aria-hidden className="size-1.5 rounded-full bg-ps-flagged" />
-      {count}
-    </span>
   )
 }
 

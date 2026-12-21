@@ -169,7 +169,7 @@ read out, before the sidebar moves on; Accept moves on at once. A test from a **
 review mode shows them with the new name).
 
 The overview and each group show a tally at the top of the sidebar: how many tests are to review, accepted
-and flagged. In the overview, a group with flagged tests shows how many beside its count.
+and flagged. In the overview, a group with flagged tests shows them in its count: one pill in two parts, a red flag and how many are flagged, then accepted of all.
 
 Three statuses, read from doop's own approval record (`shared/reviewStatus.ts`), so a personal canvas with
 the default statuses needs no workspace:
