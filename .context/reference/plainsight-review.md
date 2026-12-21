@@ -56,7 +56,7 @@ reads as the test even with none in focus (a reload on the only test of its grou
 overview, fitted as Esc fits it; a link to a test or a group (`?frame=`, as doop's status notifications send)
 opens on it, fitted as a click on it; a camera saved from the last visit (a reload, even mid-glide, or Back)
 keeps its place, and the level is read from it by the same rule (`enterReview`). The review draws only once
-every frame's HTML is in: until then the canvas shows a plain light screen with three small cards lighting up in turn over "Loading the review…" (still under reduced motion), never a
+every frame's HTML is in: until then the canvas shows a plain light screen with three small cards lighting up in turn over "Loading the memento…" (still under reduced motion), never a
 part-read review nor doop's design chrome, so there is nothing to click that the entry would undo. Whether a
 canvas is a review is known only when it arrives, so the browser remembers the canvases it has seen in review
 mode (`ReviewLoading.tsx`); one never opened there shows doop's loading until it arrives. The sidebar has no header of
@@ -185,3 +185,11 @@ A design change (HTML or size) reopens both: an accepted frame goes back to revi
 (`reopenedRecord`), and a flagged one keeps its note with `reopened: true` and reads To review again
 (`approvalAfterDesignChange`, shared/frameFields.ts). plainsight's `plainsight.py notes` reads the notes
 from get_canvas.
+
+### Step lines and map titles
+
+A test's step is one line from the screen before to the screen after, its label breaking the line and
+an arrowhead touching the next screen. push_doop draws it so, and review mode restyles frames pushed
+before (`STEP_LINE` in `reviewModel.ts`). On the map a group's title and count are drawn in world px in
+the band over its tests (`MapGroupTitle`, 40% of `groupHead`), so they shrink with the tests, never hide
+and never run onto them. The app's card on the map names the project and its description, without a count.

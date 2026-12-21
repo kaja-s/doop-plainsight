@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 import { focusedParts, goArea, useReviewFocus, useReviewReady } from './reviewFocus'
 import { clusterColors } from './reviewClusters'
 import { useReviewView, type Box, type ReviewModel, type ReviewTest } from './reviewModel'
-import { centre, edgeToward, type MapArea, type MapPlan } from './reviewMap'
+import { centre, edgeToward, GROUP_PAD, groupHead, type MapArea, type MapPlan } from './reviewMap'
 import { useCamera } from '../lib/camera'
 
 /** how a frame shows in review mode. No frame takes the pointer or the keyboard (FrameView makes
@@ -85,6 +85,37 @@ function screenBox(b: Box) {
     width: `calc(${b.width}px * var(--zoom, 1))`,
     height: `calc(${b.height}px * var(--zoom, 1))`,
   }
+}
+
+/** A group's title and count on the map, in world px: 40% of the band over its tests, from the
+ *  group's left padding, cut short with an ellipsis before the count. */
+function MapGroupTitle({ group, opacity }: { group: ReviewModel['groups'][number]; opacity: number }) {
+  const head = groupHead(group.box.width - 2 * GROUP_PAD)
+  const done = group.tests.length > 0 && group.accepted === group.tests.length
+  return (
+    <div
+      className="absolute flex items-center gap-[0.5em]"
+      style={{
+        left: `calc(${GROUP_PAD}px * var(--zoom, 1))`,
+        right: `calc(${GROUP_PAD}px * var(--zoom, 1))`,
+        top: 0,
+        height: `calc(${head}px * var(--zoom, 1))`,
+        fontSize: `calc(${head * 0.4}px * var(--zoom, 1))`,
+        opacity,
+        transition: FADE,
+      }}
+    >
+      <span className="min-w-0 truncate leading-[1.2] font-semibold text-ps-text">{group.title}</span>
+      <span
+        className={cn(
+          'ms-auto shrink-0 rounded-[0.25em] px-[0.45em] py-[0.05em] text-[0.7em] leading-[1.3] font-medium tabular-nums',
+          done ? 'bg-ps-accepted-soft text-ps-accepted-ink' : 'bg-ps-surface/80 text-ps-secondary',
+        )}
+      >
+        {group.accepted}/{group.tests.length}
+      </span>
+    </div>
+  )
 }
 
 /** Under the frames, in world space: a block per group. Publishes the frames' looks. */
@@ -183,7 +214,14 @@ export function ReviewMarks({ layer }: { layer: HTMLElement }) {
             style={{ ...screenBox(g.box), borderRadius: BLOCK_RADIUS }}
           >
             <div className="flex size-full flex-col gap-2.5 p-2.5 @max-[200px]:gap-1.5 @max-[200px]:p-1.5">
-              <div className="flex items-start gap-2 @max-[200px]:hidden" style={{ opacity: label, transition: FADE }}>
+              {/* on the map the tests show under the title from the overview on, so the title is drawn
+                  in world px in the band over them (groupHead): it shrinks with the tests, never hides
+                  and never runs onto them */}
+              {plan && <MapGroupTitle group={g} opacity={label} />}
+              <div
+                className={cn('flex items-start gap-2 @max-[200px]:hidden', plan && 'hidden')}
+                style={{ opacity: label, transition: FADE }}
+              >
                 <span className="line-clamp-2 min-w-0 text-[14px] leading-5 font-semibold text-balance text-ps-text">
                   {g.title}
                 </span>
@@ -407,9 +445,6 @@ function MapBackdrop({ model, plan, openArea }: { model: ReviewModel; plan: MapP
             {model.description}
           </p>
         )}
-        <p className="mt-[3cqw] text-[3.2cqw] leading-[1.3] text-ps-secondary tabular-nums">
-          {model.accepted} of {model.tests.length} tests accepted
-        </p>
       </div>
     </>
   )

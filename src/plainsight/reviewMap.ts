@@ -39,6 +39,8 @@ export const groupHead = (width: number) => Math.max(104, width * 0.04)
 
 /* sizes in world px, the same scale as the test frames (a laptop screen at half size is 720 wide) */
 const GROUP = { pad: 32, gap: 32 }
+/** a group's padding round its tests, world px: where its title starts on the map */
+export const GROUP_PAD = GROUP.pad
 /* an area's name is on its tag, outside the panel, so the panel keeps no band for it */
 const AREA = { head: 48, pad: 48, gap: 48 }
 /** the app's card is sized to the map, so it reads like an area from the overview, not bigger */
