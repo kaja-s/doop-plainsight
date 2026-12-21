@@ -67,7 +67,8 @@ export const LIFT = `0 ${onScreen(1)} ${onScreen(2)} rgba(0, 0, 0, 0.08), 0 ${on
 
 /** corners over a test card follow its own 12px (world) corners; a group's block keeps 8px on screen */
 const CARD_RADIUS = 'calc(12px * var(--zoom, 1))'
-const BLOCK_RADIUS = '8px'
+/* the blocks' corners, in screen px: 8px, or less once the block's own 48 world px are smaller */
+const BLOCK_RADIUS = 'min(8px, calc(48px * var(--zoom, 1)))'
 
 /** An opacity that fades a screen-size mark out as what it sits on shrinks on screen: 0 below
  *  `from` screen px, 1 from `from + over`. A test card too short for its badge shows none, so
@@ -116,7 +117,7 @@ export function ReviewBlocks() {
         return (
           <div
             key={g.id}
-            className="absolute rounded-[calc(8px/var(--zoom,1))] border-solid"
+            className="absolute rounded-[min(48px,calc(8px/var(--zoom,1)))] border-solid"
             style={{
               /* on the map a group is a near-white box on its area's tinted panel */
               backgroundColor: selected ? tint.selected : plan ? 'rgba(255, 255, 255, 0.72)' : tint.fill,
@@ -354,8 +355,8 @@ function MapBackdrop({ model, plan, openArea }: { model: ReviewModel; plan: MapP
               d={curve(from, to)}
               fill="none"
               stroke={clusterColors(a.cluster).ink}
-              strokeOpacity={0.5}
-              strokeWidth={1}
+              strokeOpacity={0.9}
+              strokeWidth={1.25}
               vectorEffect="non-scaling-stroke"
               style={{ opacity: dim(a.title), transition: FADE }}
             />
@@ -367,7 +368,7 @@ function MapBackdrop({ model, plan, openArea }: { model: ReviewModel; plan: MapP
         return (
           <div
             key={a.title + a.box.x}
-            className="absolute rounded-[calc(12px/var(--zoom,1))] border-solid"
+            className="absolute rounded-[min(96px,calc(12px/var(--zoom,1)))] border-solid"
             style={{
               left: a.box.x,
               top: a.box.y,
@@ -384,7 +385,7 @@ function MapBackdrop({ model, plan, openArea }: { model: ReviewModel; plan: MapP
         )
       })}
       <div
-        className="absolute flex flex-col justify-center rounded-[calc(12px/var(--zoom,1))] border-solid border-ps-border bg-ps-surface [container-type:inline-size]"
+        className="absolute flex flex-col justify-center rounded-[min(96px,calc(12px/var(--zoom,1)))] border-solid border-ps-border bg-ps-surface [container-type:inline-size]"
         style={{
           left: plan.hub.x,
           top: plan.hub.y,

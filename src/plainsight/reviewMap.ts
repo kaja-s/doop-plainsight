@@ -126,35 +126,49 @@ function separate(boxes: { cx: number; cy: number; w: number; h: number; fixed?:
   }
 }
 
-/** room between two groups' blocks in the grid, world px */
-const GRID_GAP = 48
+/* room in the grid, world px: between two groups of an area, and between two areas */
+const GRID = { gap: 64, areaGap: 400 }
 
-/** The grid: the groups in push_doop's columns, each block sized to its tests (reviewModel's
- *  groupBox, a band for the title over them), pushed down, top to bottom, until no two meet. Only
- *  ever down, so the columns and the reading order stay as pushed. */
+/** The grid: the areas in the spec's order, wrapped into rows to a screen's shape; in each area its
+ *  groups side by side, wrapped the same way; in each group its tests in rows (groupLayout). Not
+ *  push_doop's columns: those run many screens tall, so the overview showed slivers. */
 export function planGrid(model: ReviewModel): Map<string, Box> {
-  const places = new Map<string, Box>()
-  const done: Box[] = []
-  for (const g of [...model.groups].sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x)) {
-    const box = { ...g.box }
-    for (let moved = true; moved;) {
-      moved = false
-      for (const d of done)
-        if (
-          box.x < d.x + d.width + GRID_GAP &&
-          d.x < box.x + box.width + GRID_GAP &&
-          box.y < d.y + d.height + GRID_GAP &&
-          d.y < box.y + box.height + GRID_GAP
-        ) {
-          box.y = d.y + d.height + GRID_GAP
-          moved = true
-        }
-    }
-    done.push(box)
-    const dy = box.y - g.box.y
-    if (g.frameId) places.set(g.frameId, box)
-    for (const t of g.tests) places.set(t.frameId, { ...t.box, y: t.box.y + dy })
+  const areas: ReviewModel['groups'][] = []
+  for (const g of model.groups) {
+    const last = areas.at(-1)
+    if (last && last[0]!.areaTitle === g.areaTitle && last[0]!.cluster === g.cluster) last.push(g)
+    else areas.push([g])
   }
+  const blocks = areas.map((groups) => {
+    const laid = groups.map((g) => ({ group: g, layout: groupLayout(g.tests) }))
+    const packed = shelves(
+      laid.map((g) => ({ w: g.layout.width, h: g.layout.height })),
+      GRID.gap,
+    )
+    return { laid, packed }
+  })
+  const placed = shelves(
+    blocks.map((b) => ({ w: b.packed.width, h: b.packed.height })),
+    GRID.areaGap,
+  )
+  const places = new Map<string, Box>()
+  blocks.forEach(({ laid, packed }, i) => {
+    const area = placed.at[i]!
+    laid.forEach(({ group, layout }, j) => {
+      const gx = area.x + packed.at[j]!.x
+      const gy = area.y + packed.at[j]!.y
+      if (group.frameId) places.set(group.frameId, { x: gx, y: gy, width: layout.width, height: layout.height })
+      for (const t of group.tests) {
+        const at = layout.at.get(t.frameId)!
+        places.set(t.frameId, {
+          x: gx + GROUP.pad + at.x,
+          y: gy + layout.head + at.y,
+          width: t.box.width,
+          height: t.box.height,
+        })
+      }
+    })
+  })
   return places
 }
 

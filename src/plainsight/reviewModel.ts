@@ -106,7 +106,8 @@ const boxOf = (f: Box): Box => ({
 function groupBox(frame: Box | null, tests: Box[]): Box {
   if (!tests.length) return frame ? boxOf(frame) : union([])
   const inner = union(tests)
-  const pad = Math.max(32, inner.width * 0.02)
+  /* reviewMap's GROUP.pad, so a block drawn round its tests is the box the layout gave it */
+  const pad = 32
   const head = groupHead(inner.width)
   return {
     x: inner.x - pad,

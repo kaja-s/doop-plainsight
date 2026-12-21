@@ -102,8 +102,8 @@ in screen pixels so it reads the same at any zoom: the block's title (up to two 
 until its tests show, a placeholder per test filling the block's width, with the test's badge in its corner.
 Zoomed out (a card under 200px wide, a container query) the title keeps its size on a tab, cut short with an
 ellipsis, and a badge in a short placeholder shrinks, then goes. The ground is dotted, as a whiteboard is (`ReviewDots.tsx`): the dots are held to the world, 24 to 48px apart on
-screen at any zoom, a finer grid fading in as they spread, so a zoom never pops. A block is sized to its tests, not to its group frame (push_doop sizes that to a whole row): round the tests, padded, with a band over them for the title that grows with the group (`groupHead`), so the title never lands on a test at the zoom that fits the group. A test has no card of its own: review mode draws a copy of its HTML with the white card and its border taken out (`reviewView`), and no white underlay (`FrameSurface`), so its states sit straight on the block. Blocks cast a soft shadow,
-the same on screen at any zoom (`LIFT`); corners are 8px on screen. Each frame's opacity comes from `useReviewLooks`, faded over 400 ms with the camera:
+screen at any zoom, a finer grid fading in as they spread, so a zoom never pops. A block is sized to its tests: round them, 32px of padding, with a band over them for the title that grows with the group (`groupHead`), so the title never lands on a test at the zoom that fits the group. A test has no card of its own: review mode draws a copy of its HTML with the white card and its border taken out (`reviewView`), and no white underlay (`FrameSurface`), so its states sit straight on the block. Blocks cast a soft shadow,
+the same on screen at any zoom (`LIFT`); corners are 8px on screen, or less once the block is small on screen (48 world px for a block, 96 for an area panel). Each frame's opacity comes from `useReviewLooks`, faded over 400 ms with the camera:
 
 - App: no test frames, only the blocks and their cards.
 - Group: that group's tests at full strength, its block selected (its cluster's deeper tint, a 1px ink border); the other
@@ -120,9 +120,11 @@ nothing to review. What a click goes to is lit on hover, with a pointer cursor.
 Two layouts, switched under Grid | Map beside the zoom buttons (`ReviewZoom`, kept in localStorage
 `plainsight:review-layout`); a switch flies to the overview.
 
-- Grid: the frames where push_doop put them.
-- Map (`reviewMap.ts`): the app in the middle, each area round it as a panel in its tint, a thin line (1px on
-  screen, the area's ink at half strength) from the app's card to each panel. An area's groups sit in its
+- Grid (`planGrid`): the areas in the spec's order, wrapped into rows to a screen's shape; in each area its
+  groups side by side in the area's tint, wrapped the same way; in each group its tests in rows. Not
+  push_doop's columns, which run many screens tall.
+- Map (`reviewMap.ts`): the app in the middle, each area round it as a panel in its tint, a thin line (1.25px on
+  screen, in the area's ink) from the app's card to each panel. An area's groups sit in its
   panel in rows, each a near-white box with the area's edge, its tests on it in rows; both are packed
   about half as wide again as tall, a laptop screen's shape. Review mode zooms out to 0.02 (doop's own
   floor is 0.08), so a big map fits. Areas are placed as a sunflower
