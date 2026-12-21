@@ -3,7 +3,8 @@
    breadcrumb. The stage's top inset (REVIEW_INSETS) keeps fits and zooms clear of it. */
 import { useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
-import { useReviewModel } from './reviewModel'
+import { focusedParts, goApp, goGroup, useReviewFocus } from './reviewFocus'
+import { useReviewModel, type ReviewModel } from './reviewModel'
 import { FLOATING, useReviewPanel } from './reviewLayout'
 
 /* what the tab shows, from all of it down: as the room left of the sidebar narrows, the bar goes,
@@ -49,7 +50,10 @@ export function ReviewTopBar() {
       className="pointer-events-none absolute top-2 left-3 z-40"
       style={{ width: `calc(100% - ${panel + 24}px)` }}
     >
-      <Tab title={model.title} total={total} accepted={accepted} fit={fit} />
+      <div className="flex max-w-full items-center gap-2">
+        <Tab title={model.title} total={total} accepted={accepted} fit={fit} />
+        <Crumbs model={model} />
+      </div>
       <div ref={ruler} aria-hidden className="invisible absolute top-0 left-0 w-max">
         <Tab title={model.title} total={total} accepted={accepted} fit="all" />
       </div>
@@ -91,10 +95,69 @@ function Tab({ title, total, accepted, fit }: { title: string; total: number; ac
         >
           <div
             className="h-full w-full rounded-full bg-ps-text transition-transform duration-[250ms] ease-out-quint"
-            style={{ transform: `translateX(-${100 - (total ? (accepted / total) * 100 : 0)}%)` }}
+            style={{
+              transform: `translateX(-${100 - (total ? (accepted / total) * 100 : 0)}%)`,
+            }}
           />
         </div>
       )}
     </header>
+  )
+}
+
+/* the way back up, next to the tab once a group or a test is in focus: each level above the one in
+   focus is a button that flies back to it; the one in focus is plain text */
+const crumb =
+  'min-w-0 max-w-60 truncate rounded-[5px] px-2 py-1 text-[13px] leading-5 transition-[background-color,color] duration-[120ms]'
+
+function Crumbs({ model }: { model: ReviewModel }) {
+  const focus = useReviewFocus((s) => s.focus)
+  const { level, group, test } = focusedParts(model, focus)
+  if (level === 'app' || !group) return null
+  const sep = (
+    <span aria-hidden className="shrink-0 text-[13px] text-ps-control">
+      ›
+    </span>
+  )
+  return (
+    <nav
+      aria-label="Breadcrumb"
+      className={cn('pointer-events-auto flex h-9 min-w-0 items-center gap-0.5 rounded-[8px] px-1', FLOATING)}
+    >
+      <button
+        type="button"
+        className={cn(
+          crumb,
+          'shrink-0 text-ps-secondary hover:bg-ps-soft hover:text-ps-text focus-visible:outline-2 focus-visible:outline-ps-focus',
+        )}
+        onClick={() => goApp(model)}
+      >
+        All tests
+      </button>
+      {sep}
+      {test ? (
+        <button
+          type="button"
+          title={group.title}
+          className={cn(
+            crumb,
+            'text-ps-secondary hover:bg-ps-soft hover:text-ps-text focus-visible:outline-2 focus-visible:outline-ps-focus',
+          )}
+          onClick={() => goGroup(model, group.id)}
+        >
+          {group.title}
+        </button>
+      ) : (
+        <span aria-current="location" title={group.title} className={cn(crumb, 'font-semibold text-ps-text')}>
+          {group.title}
+        </span>
+      )}
+      {test && sep}
+      {test && (
+        <span aria-current="location" title={test.title} className={cn(crumb, 'font-semibold text-ps-text')}>
+          {test.title}
+        </span>
+      )}
+    </nav>
   )
 }
