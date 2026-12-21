@@ -246,6 +246,7 @@ function AppLevel({ model }: { model: ReviewModel }) {
       {model.description && (
         <p className="mt-1.5 text-[14px] leading-[21px] text-pretty text-ps-body">{model.description}</p>
       )}
+      <Tally tests={model.tests} />
       <div className="mt-5 grid gap-2">
         {model.groups.map((g, i) => {
           /* the area's title above its first group */
@@ -271,6 +272,7 @@ function AppLevel({ model }: { model: ReviewModel }) {
                 className="flex w-full items-center gap-3 rounded-[6px] border border-ps-border bg-ps-surface px-4 py-3 text-start hover:border-ps-border-strong focus-visible:outline-2 focus-visible:outline-ps-focus"
               >
                 <span className="min-w-0 flex-1 text-[14px] font-medium wrap-break-word">{g.title}</span>
+                <Flags count={g.tests.filter((t) => t.status === 'flagged').length} />
                 <Count accepted={g.accepted} total={g.tests.length} />
               </button>
             </div>
@@ -292,6 +294,44 @@ function Count({ accepted, total }: { accepted: number; total: number }) {
       aria-label={`${accepted} of ${total} accepted`}
     >
       {accepted}/{total}
+    </span>
+  )
+}
+
+/** How many of these tests are still to review, accepted and flagged: three figures in a row. */
+function Tally({ tests }: { tests: ReviewTest[] }) {
+  const count = (status: ReviewStatus) => tests.filter((t) => t.status === status).length
+  return (
+    <dl className="mt-4 grid grid-cols-3 gap-2">
+      {(['to-review', 'accepted', 'flagged'] as const).map((status) => (
+        <div key={status} className="rounded-[8px] border border-ps-border bg-ps-surface px-3 py-2.5">
+          <dt className="flex items-center gap-1.5 text-[12px] leading-4 text-ps-secondary">
+            <StatusDot status={status} />
+            {STATUS_LABEL[status]}
+          </dt>
+          <dd
+            className={cn(
+              'mt-1 text-[20px] leading-7 font-semibold tabular-nums',
+              status === 'flagged' && count(status) > 0 ? 'text-ps-flagged' : 'text-ps-text',
+            )}
+          >
+            {count(status)}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+/** A group's flagged tests, beside its count, when it has any. */
+function Flags({ count }: { count: number }) {
+  if (!count) return null
+  return (
+    <span
+      className="shrink-0 rounded-[4px] bg-ps-flagged-soft px-2 py-0.5 text-[12px] font-medium text-ps-flagged tabular-nums"
+      aria-label={`${count} flagged`}
+    >
+      {count} flagged
     </span>
   )
 }
@@ -335,6 +375,7 @@ function GroupLevel({ model, group }: { model: ReviewModel; group: ReviewGroup }
       {group.description && (
         <p className="mt-1.5 text-[14px] leading-[21px] text-pretty text-ps-body">{group.description}</p>
       )}
+      <Tally tests={group.tests} />
       <div className="mt-4">
         {toReview.length > 0 ? (
           <button type="button" className={primary} disabled={busy} onClick={acceptAll}>
