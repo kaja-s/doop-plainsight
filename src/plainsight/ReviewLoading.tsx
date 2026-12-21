@@ -50,7 +50,8 @@ export function useReviewShell(canvasId: string): { chrome: boolean; loading: bo
 }
 
 /** the light screen a review canvas shows until its review draws: the review's own page colour, and
- *  after a moment a quiet word, so a quick load is only a blink of grey */
+ *  after a moment three small test cards that light up in turn over a quiet word, so a quick load is
+ *  only a blink of grey. With reduced motion the cards stay still. */
 export function ReviewLoading() {
   return (
     <div
@@ -58,9 +59,18 @@ export function ReviewLoading() {
       aria-live="polite"
       className="fixed inset-x-0 bottom-0 top-[var(--app-inset,0px)] z-50 grid place-items-center bg-ps-page"
     >
-      <p className="animate-[ps-loading-in_200ms_ease-out_600ms_both] text-[13px] text-ps-secondary">
-        Loading the review…
-      </p>
+      <div className="grid animate-[ps-loading-in_200ms_ease-out_600ms_both] justify-items-center gap-3">
+        <div aria-hidden className="flex gap-1.5">
+          {[0, 160, 320].map((delay) => (
+            <span
+              key={delay}
+              className="h-3.5 w-[22px] animate-[ps-loading-card_1200ms_ease-in-out_infinite] rounded-[3px] border border-ps-border bg-ps-surface motion-reduce:animate-none"
+              style={{ animationDelay: `${delay}ms` }}
+            />
+          ))}
+        </div>
+        <p className="text-[13px] text-ps-secondary">Loading the review…</p>
+      </div>
     </div>
   )
 }

@@ -101,3 +101,17 @@
     opacity: 0;
   }
 }
+
+/* ReviewLoading's cards, one after another: dim, then lifted a little and lit, then dim again */
+@keyframes ps-loading-card {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
