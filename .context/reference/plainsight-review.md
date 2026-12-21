@@ -118,7 +118,7 @@ nothing to review. What a click goes to is lit on hover, with a pointer cursor.
 ## Grid and map
 
 Two layouts, switched under Grid | Map beside the zoom buttons (`ReviewZoom`, kept in localStorage
-`plainsight:review-layout`); a switch flies to the overview.
+`plainsight:review-layout`; the map until the reviewer picks the grid); a switch flies to the overview.
 
 - Grid (`planGrid`): the areas in the spec's order, wrapped into rows to a screen's shape; in each area its
   groups side by side in the area's tint, wrapped the same way; in each group its tests in rows. Not

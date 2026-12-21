@@ -12,11 +12,12 @@ import type { Box, ReviewModel } from './reviewModel'
 export type ReviewLayout = 'grid' | 'map'
 const KEY = 'plainsight:review-layout'
 
+/** the map, unless the reviewer last picked the grid */
 function storedLayout(): ReviewLayout {
   try {
-    return localStorage.getItem(KEY) === 'map' ? 'map' : 'grid'
+    return localStorage.getItem(KEY) === 'grid' ? 'grid' : 'map'
   } catch {
-    return 'grid'
+    return 'map'
   }
 }
 
