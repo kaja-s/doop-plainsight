@@ -239,7 +239,10 @@ const STEP_LINE =
   'body .action svg{display:none}'
 /** the notice on a test whose snapshots are older than its text (push_doop's "Out of date" tag) */
 export const STALE = 'Snapshots are older than the latest test change. Re-run the snapshots.'
-const BARE = `<style>html,body{background:transparent!important}body{border-color:transparent!important}${STEP_LINE}</style>`
+/* a state's screen gets a visible edge (ps-border-strong): a white page on the white test card otherwise
+   has none, as push_doop's own #e3e3e3 hairline barely shows */
+const SHOT_EDGE = '.shot{border:1px solid #c6c6c6!important}'
+const BARE = `<style>html,body{background:transparent!important}body{border-color:transparent!important}${SHOT_EDGE}${STEP_LINE}</style>`
 const bareFrames = new WeakMap<Frame, Frame>()
 function bare(f: Frame): Frame {
   if (frameMeta(f)?.level !== 'test') return f

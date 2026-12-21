@@ -188,6 +188,8 @@ from get_canvas.
 
 ### Step lines and map titles
 
+Each state's screen has a visible 1px edge (`#c6c6c6`, `SHOT_EDGE` in `bare()`), so a white page doesn't melt into the white test card.
+
 A test's step is one line the whole width from the screen before to the screen after, level with their
 middles, its words centred above it and an arrowhead touching the next screen. push_doop draws it so, and review mode restyles frames pushed
 before (`STEP_LINE` in `reviewModel.ts`). On the map a group's title and count are drawn in world px in
