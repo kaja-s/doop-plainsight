@@ -26,7 +26,14 @@ import {
   useReviewFocus,
   useReviewReady,
 } from './reviewFocus'
-import { useReviewModel, useReviewView, type ReviewGroup, type ReviewModel, type ReviewTest } from './reviewModel'
+import {
+  STALE,
+  useReviewModel,
+  useReviewView,
+  type ReviewGroup,
+  type ReviewModel,
+  type ReviewTest,
+} from './reviewModel'
 import { REVIEW_PANEL_MIN, REVIEW_PANEL_W, panelMax, setPanelWidth, useReviewPanel } from './reviewLayout'
 import { changedLines, responseOf, statesOf, withoutScripts } from './reviewStates'
 import { CodeSnippet } from './CodeSnippet'
@@ -478,9 +485,7 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
         <Note label={`${flagLabel(test.approval, userId)}, before this test changed`} text={test.approval.note} />
       )}
       {test.stale && (
-        <p className="mt-4 rounded-[8px] bg-ps-stale-soft px-3 py-2 text-[13px] text-ps-stale-ink">
-          These states were taken before the test’s text last changed.
-        </p>
+        <p className="mt-4 rounded-[8px] bg-ps-stale-soft px-3 py-2 text-[13px] text-ps-stale-ink">{STALE}</p>
       )}
 
       {flagging ? (
@@ -613,7 +618,7 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
           )}
           {test.action && (
             <p className="mt-3 text-[13px] text-ps-secondary">
-              The last step, between before and after: <span className="text-ps-text">{test.action}</span>
+              Action under test: <span className="text-ps-text">{test.action}</span>
             </p>
           )}
           {source && (

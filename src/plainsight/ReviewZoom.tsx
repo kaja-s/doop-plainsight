@@ -51,11 +51,11 @@ export function ReviewZoom() {
 }
 
 const LAYOUTS: { value: ReviewLayout; label: string; hint: string }[] = [
-  { value: 'grid', label: 'Grid', hint: 'The groups in rows, as pushed' },
+  { value: 'grid', label: 'Grid', hint: 'Functionalities in rows, by area' },
   {
     value: 'map',
     label: 'Map',
-    hint: 'The app in the middle, its areas round it',
+    hint: 'Areas around the project',
   },
 ]
 

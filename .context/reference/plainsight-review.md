@@ -193,3 +193,11 @@ an arrowhead touching the next screen. push_doop draws it so, and review mode re
 before (`STEP_LINE` in `reviewModel.ts`). On the map a group's title and count are drawn in world px in
 the band over its tests (`MapGroupTitle`, 40% of `groupHead`), so they shrink with the tests, never hide
 and never run onto them. The app's card on the map names the project and its description, without a count.
+
+### Wording
+
+Review mode uses test-engineering words. A test's two screens are "Initial state" and "Expected result"
+(frames pushed with "Before" and "After" are read that way too, in `bare`), the step between them is the
+"Action under test" (a step with no label of its own is "Next step"), and a response's diff reads "N lines
+changed by the last step". A test whose snapshots predate its text says "Snapshots are older than the latest
+test change. Re-run the snapshots." (`STALE`). Save errors name what failed and what to do.

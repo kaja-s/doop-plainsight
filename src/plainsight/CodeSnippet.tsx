@@ -112,7 +112,7 @@ export function CodeSnippet({
       </div>
       {changed.size > 0 && (
         <p className="text-[12px] leading-[18px] text-ps-secondary">
-          Marked: {changed.size === 1 ? 'the line' : `the ${changed.size} lines`} the step changed.
+          {changed.size === 1 ? '1 line changed' : `${changed.size} lines changed`} by the last step
         </p>
       )}
     </figure>

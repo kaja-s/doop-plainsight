@@ -31,7 +31,7 @@ export async function moveTests(tests: ReviewTest[], move: ReviewMove): Promise<
   const s = useStore.getState()
   const statuses = s.canvas?.frameStatuses ?? DEFAULT_FRAME_STATUSES
   const status = findFrameStatus(statuses, move.to === 'accepted' ? 'approved' : 'review')
-  if (!status) return 'This canvas has no status to move the test to.'
+  if (!status) return 'Can’t record a result: this canvas has no review statuses. Ask its owner to turn on review mode.'
   const saving = useSaving.getState().frames
   const ids = tests.map((t) => t.frameId).filter((id) => !saving[id])
   setSaving(ids, true)
@@ -87,10 +87,9 @@ function failureMessage(err: unknown): string {
   const said = String(err.body.error ?? '')
   if (err.status === 403) return 'You can’t accept or flag tests on this canvas. Ask its owner to make you an approver.'
   if (err.status === 404) return 'This test is no longer on the canvas.'
-  if (err.status === 409 && said.includes('canvas actor')) return 'Flag notes can’t be saved on this canvas yet.'
+  if (err.status === 409 && said.includes('canvas actor')) return 'Reviews can’t be saved on this canvas yet.'
   if (err.status === 409 && said.startsWith('Wait')) return 'This test is still being updated. Try again in a moment.'
   if (err.status === 409) return 'This test changed while you were reviewing it. Look at it again, then try once more.'
-  if (err.status === 400 && said.includes('note'))
-    return `The note couldn’t be saved. Say what is wrong in at most ${MAX_REVIEW_NOTE} characters.`
-  return 'Couldn’t save the review. Please try again.'
+  if (err.status === 400 && said.includes('note')) return `Keep the review under ${MAX_REVIEW_NOTE} characters.`
+  return 'Couldn’t save the result. Try again.'
 }

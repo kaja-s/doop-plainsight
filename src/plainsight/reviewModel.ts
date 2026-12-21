@@ -238,6 +238,8 @@ const STEP_LINE =
   'body .action svg{flex:1;min-width:16px;width:auto;height:1.5px;background:currentColor;margin-right:1px}' +
   'body .action svg path{display:none}' +
   'body .action::after{content:"";position:absolute;right:2px;top:calc(50% + 10.5px);width:9px;height:9px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:translateY(-50%) rotate(45deg)}'
+/** the notice on a test whose snapshots are older than its text (push_doop's "Out of date" tag) */
+export const STALE = 'Snapshots are older than the latest test change. Re-run the snapshots.'
 const BARE = `<style>html,body{background:transparent!important}body{border-color:transparent!important}${STEP_LINE}</style>`
 const bareFrames = new WeakMap<Frame, Frame>()
 function bare(f: Frame): Frame {
@@ -245,7 +247,15 @@ function bare(f: Frame): Frame {
   let out = bareFrames.get(f)
   if (!out) {
     /* frames pushed before push_doop said "Acceptance test" (the ***plain name) read the same */
-    const html = f.html.replace('<span class="tag">Unexpected use</span>', '<span class="tag">Acceptance test</span>')
+    const html = f.html
+      .replace('<span class="tag">Unexpected use</span>', '<span class="tag">Acceptance test</span>')
+      /* and frames pushed before the review's wording settled read as push_doop writes them now */
+      .replaceAll('<figcaption>Before</figcaption>', '<figcaption>Initial state</figcaption>')
+      .replaceAll('<figcaption>After</figcaption>', '<figcaption>Expected result</figcaption>')
+      .replaceAll('title="Before"', 'title="Initial state"')
+      .replaceAll('title="After"', 'title="Expected result"')
+      .replaceAll('<div class="action"><p>Then</p>', '<div class="action"><p>Next step</p>')
+      .replace(/title="These states were taken[^"]*"/, `title="${STALE}"`)
     out = { ...f, html: html.includes('</head>') ? html.replace('</head>', BARE + '</head>') : BARE + html }
     bareFrames.set(f, out)
   }
