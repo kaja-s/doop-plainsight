@@ -454,7 +454,7 @@ function MapBackdrop({ model, plan, openArea }: { model: ReviewModel; plan: MapP
 const TAG_H = 24
 const TAG_GAP = 4
 /** the narrowest tag kept: its swatch, a few letters and its count */
-const TAG_MIN = 96
+const TAG_MIN = 72
 
 /** Each area's name on a tag in screen px, above its panel's top-left corner, so every area reads from
  *  the overview. A tag reaches at most to the next tag along its row: past that its name is cut short
@@ -489,6 +489,8 @@ function AreaTags({ model, areas }: { model: ReviewModel; areas: readonly MapAre
               key={a.title + a.box.x}
               aria-label={`${a.title}: ${a.accepted} of ${a.tests} accepted`}
               title={a.title}
+              /* the stage takes a press for a pan or a click on the canvas: the tag keeps its own */
+              onPointerDown={(e) => e.stopPropagation()}
               onClick={() => goArea(a.box)}
               className="pointer-events-auto absolute flex h-6 max-w-72 cursor-pointer items-center gap-1.5 rounded-[5px] border border-solid bg-ps-surface px-2 text-[13px] leading-5 font-semibold whitespace-nowrap text-ps-text shadow-[0_1px_2px_rgba(0,0,0,0.08)] transition-[background-color,scale] duration-[120ms] before:absolute before:inset-x-0 before:-inset-y-2 hover:bg-ps-soft active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-ps-focus"
               style={{
