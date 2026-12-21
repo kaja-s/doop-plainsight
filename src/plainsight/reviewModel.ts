@@ -227,7 +227,18 @@ export interface ReviewView {
 }
 
 /* a test frame's HTML draws it as a white card; review mode lays its states straight on the group */
-const BARE = '<style>html,body{background:transparent!important}body{border-color:transparent!important}</style>'
+/* the step between two screens drawn as one line from the screen before to the screen after, its
+   label breaking the line and an arrowhead touching the next screen; push_doop draws it this way too,
+   this brings frames pushed before up to date (the action column keeps its width, 140 + 2 × 20) */
+const STEP_LINE =
+  'body .states{gap:0}' +
+  'body .action{position:relative;width:180px;display:flex;align-items:center;gap:0;padding-top:21px}' +
+  'body .action::before{content:"";flex:1;min-width:12px;border-top:1.5px solid currentColor}' +
+  'body .action p{flex:none;max-width:156px;padding:0 10px}' +
+  'body .action svg{flex:1;min-width:16px;width:auto;height:1.5px;background:currentColor;margin-right:1px}' +
+  'body .action svg path{display:none}' +
+  'body .action::after{content:"";position:absolute;right:2px;top:calc(50% + 10.5px);width:9px;height:9px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:translateY(-50%) rotate(45deg)}'
+const BARE = `<style>html,body{background:transparent!important}body{border-color:transparent!important}${STEP_LINE}</style>`
 const bareFrames = new WeakMap<Frame, Frame>()
 function bare(f: Frame): Frame {
   if (frameMeta(f)?.level !== 'test') return f
