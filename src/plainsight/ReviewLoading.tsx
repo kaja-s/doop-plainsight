@@ -69,7 +69,7 @@ export function ReviewLoading() {
             />
           ))}
         </div>
-        <p className="text-[13px] text-ps-secondary">Loading the review…</p>
+        <p className="text-[13px] text-ps-secondary">Loading the memento…</p>
       </div>
     </div>
   )
