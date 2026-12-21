@@ -201,3 +201,11 @@ Review mode uses test-engineering words. A test's two screens are "Initial state
 "Action under test" (a step with no label of its own is "Next step"), and a response's diff reads "N lines
 changed by the last step". A test whose snapshots predate its text says "Snapshots are older than the latest
 test change. Re-run the snapshots." (`STALE`). Save errors name what failed and what to do.
+
+### The floating sidebar and area tags
+
+The sidebar is a floating card like the name tab: 8px in from the top and bottom, 12px from the right
+(`PANEL_GAP`), 12px corners, the tabs' border and shadow; the stage keeps that gap clear too. On the
+overview every area has its tag: a tag reaches at most to the next one along its row and cuts its name
+short past that (the whole name is its tooltip), and the grid lays a narrow area out at least 60% as wide
+as the middle area, so its tag has room at the zoom that fits the grid.

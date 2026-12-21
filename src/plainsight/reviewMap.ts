@@ -130,7 +130,7 @@ function separate(boxes: { cx: number; cy: number; w: number; h: number; fixed?:
 }
 
 /* room in the grid, world px: between two groups of an area, and between two areas */
-const GRID = { gap: 64, areaGap: 400 }
+const GRID = { gap: 64, areaGap: 400, areaMin: 0.6 }
 
 /** The grid: the areas in the spec's order, wrapped into rows to a screen's shape; in each area its
  *  groups side by side, wrapped the same way; in each group its tests in rows (groupLayout). Not
@@ -150,8 +150,12 @@ export function planGrid(model: ReviewModel): Map<string, Box> {
     )
     return { laid, packed }
   })
+  /* a narrow area is laid out at least AREA_MIN of the middle area's width, so its tag has room at
+     the zoom that fits the grid; it keeps its own groups where they are, at its left */
+  const widths = blocks.map((b) => b.packed.width).sort((a, b) => a - b)
+  const least = (widths[widths.length >> 1] ?? 0) * GRID.areaMin
   const placed = shelves(
-    blocks.map((b) => ({ w: b.packed.width, h: b.packed.height })),
+    blocks.map((b) => ({ w: Math.max(b.packed.width, least), h: b.packed.height })),
     GRID.areaGap,
   )
   const places = new Map<string, Box>()

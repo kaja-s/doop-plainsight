@@ -453,61 +453,59 @@ function MapBackdrop({ model, plan, openArea }: { model: ReviewModel; plan: MapP
 /* an area tag's height and the room kept round it, screen px */
 const TAG_H = 24
 const TAG_GAP = 4
+/** the narrowest tag kept: its swatch, a few letters and its count */
+const TAG_MIN = 96
 
-/** Each area's name on a tag in screen px, above its panel's top-left corner, so the areas read from
- *  the overview. Where two tags would overlap, the bigger area's keeps its place; the hidden one
- *  shows while its panel is hovered. Once the panel's own heading has room the tags go. */
+/** Each area's name on a tag in screen px, above its panel's top-left corner, so every area reads from
+ *  the overview. A tag reaches at most to the next tag along its row: past that its name is cut short
+ *  (the whole name is its tooltip and its accessible name). Only a tag left under TAG_MIN px goes. */
 function AreaTags({ model, areas }: { model: ReviewModel; areas: readonly MapArea[] }) {
   const zoom = useCamera((s) => s.viewport.zoom)
   const focus = useReviewFocus((s) => s.focus)
   if (focusedParts(model, focus).level !== 'app') return null
   /* widths are guessed from the text (13px semibold, ~7.4px a character) so no tag is measured */
-  const tags = areas
-    .map((a) => ({
-      area: a,
-      x: a.box.x * zoom,
-      y: a.box.y * zoom - TAG_H - TAG_GAP,
-      w: 28 + a.title.length * 7.4 + 34,
-      size: a.box.width * a.box.height,
-    }))
-    .sort((a, b) => b.size - a.size)
-  const kept: typeof tags = []
-  for (const t of tags)
-    if (
-      !kept.some(
-        (k) =>
-          t.x < k.x + k.w + TAG_GAP &&
-          k.x < t.x + t.w + TAG_GAP &&
-          t.y < k.y + TAG_H + TAG_GAP &&
-          k.y < t.y + TAG_H + TAG_GAP,
-      )
-    )
-      kept.push(t)
+  const tags = areas.map((a) => ({
+    area: a,
+    x: a.box.x * zoom,
+    y: a.box.y * zoom - TAG_H - TAG_GAP,
+    w: 28 + a.title.length * 7.4 + 34,
+  }))
+  /* the room before the next tag to the right on the same band, or the tag's own width */
+  const sized = tags.map((t) => {
+    const next = tags
+      .filter((o) => o !== t && o.x > t.x && Math.abs(o.y - t.y) < TAG_H + TAG_GAP)
+      .reduce((m, o) => Math.min(m, o.x), Infinity)
+    return { ...t, room: Math.min(t.w, next - t.x - TAG_GAP * 2) }
+  })
   return (
     <>
-      {kept.map(({ area: a }) => {
-        const tint = clusterColors(a.cluster)
-        return (
-          <button
-            type="button"
-            key={a.title + a.box.x}
-            aria-label={`${a.title}: ${a.accepted} of ${a.tests} accepted`}
-            onClick={() => goArea(a.box)}
-            className="pointer-events-auto absolute flex h-6 max-w-72 cursor-pointer items-center gap-1.5 rounded-[5px] border border-solid bg-ps-surface px-2 text-[13px] leading-5 font-semibold whitespace-nowrap text-ps-text shadow-[0_1px_2px_rgba(0,0,0,0.08)] transition-[background-color,scale] duration-[120ms] before:absolute before:inset-x-0 before:-inset-y-2 hover:bg-ps-soft active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-ps-focus"
-            style={{
-              left: `calc(var(--vx, 0px) + ${a.box.x}px * var(--zoom, 1))`,
-              top: `calc(var(--vy, 0px) + ${a.box.y}px * var(--zoom, 1) - ${TAG_H + TAG_GAP}px)`,
-              borderColor: tint.edge,
-            }}
-          >
-            <span aria-hidden className="size-2 shrink-0 rounded-[2px]" style={{ backgroundColor: tint.ink }} />
-            <span className="min-w-0 truncate">{a.title}</span>
-            <span className="shrink-0 font-medium text-ps-secondary tabular-nums">
-              {a.accepted}/{a.tests}
-            </span>
-          </button>
-        )
-      })}
+      {sized
+        .filter((t) => t.room >= TAG_MIN)
+        .map(({ area: a, room }) => {
+          const tint = clusterColors(a.cluster)
+          return (
+            <button
+              type="button"
+              key={a.title + a.box.x}
+              aria-label={`${a.title}: ${a.accepted} of ${a.tests} accepted`}
+              title={a.title}
+              onClick={() => goArea(a.box)}
+              className="pointer-events-auto absolute flex h-6 max-w-72 cursor-pointer items-center gap-1.5 rounded-[5px] border border-solid bg-ps-surface px-2 text-[13px] leading-5 font-semibold whitespace-nowrap text-ps-text shadow-[0_1px_2px_rgba(0,0,0,0.08)] transition-[background-color,scale] duration-[120ms] before:absolute before:inset-x-0 before:-inset-y-2 hover:bg-ps-soft active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-ps-focus"
+              style={{
+                left: `calc(var(--vx, 0px) + ${a.box.x}px * var(--zoom, 1))`,
+                top: `calc(var(--vy, 0px) + ${a.box.y}px * var(--zoom, 1) - ${TAG_H + TAG_GAP}px)`,
+                borderColor: tint.edge,
+                maxWidth: room,
+              }}
+            >
+              <span aria-hidden className="size-2 shrink-0 rounded-[2px]" style={{ backgroundColor: tint.ink }} />
+              <span className="min-w-0 truncate">{a.title}</span>
+              <span className="shrink-0 font-medium text-ps-secondary tabular-nums">
+                {a.accepted}/{a.tests}
+              </span>
+            </button>
+          )
+        })}
     </>
   )
 }
