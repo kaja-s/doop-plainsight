@@ -18,7 +18,6 @@ import {
   clickAt,
   dropMoves,
   focusedParts,
-  goApp,
   goGroup,
   goTest,
   goUp,
@@ -134,7 +133,7 @@ export function ReviewSidebar() {
   const aside = useKeepKeyboard(!!review)
   const width = useReviewPanel((s) => s.width)
   if (!review) return null
-  const { level, group, test } = focusedParts(review, focus)
+  const { group, test } = focusedParts(review, focus)
   return (
     <aside
       ref={aside}
@@ -144,24 +143,6 @@ export function ReviewSidebar() {
       style={{ width }}
     >
       <PanelEdge width={width} />
-      <header className="border-b border-ps-border px-5 pt-4 pb-4">
-        <nav aria-label="Breadcrumb">
-          <ol className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-2 text-[13px] leading-5">
-            {/* the levels above the one in focus, whose heading names it; the name tab names the app */}
-            <Crumb current={level === 'app'} onClick={() => moveFromSidebar('heading', () => goApp(review))}>
-              Overview
-            </Crumb>
-            {group && test && (
-              <>
-                <Separator />
-                <Crumb current={false} onClick={() => moveFromSidebar('heading', () => goGroup(review, group.id))}>
-                  {group.title}
-                </Crumb>
-              </>
-            )}
-          </ol>
-        </nav>
-      </header>
       {/* long words wrap where they show; the body never scrolls sideways */}
       <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pt-5 pb-8">
         {test ? (
@@ -173,34 +154,6 @@ export function ReviewSidebar() {
         )}
       </div>
     </aside>
-  )
-}
-
-function Crumb({ current, onClick, children }: { current: boolean; onClick?: () => void; children: string }) {
-  return (
-    <li className="min-w-0">
-      {current ? (
-        <span aria-current="location" className="font-semibold">
-          {children}
-        </span>
-      ) : (
-        <button
-          type="button"
-          onClick={onClick}
-          className="relative rounded-[4px] text-ps-secondary underline-offset-2 before:absolute before:-inset-y-1 before:inset-x-0 hover:text-ps-text hover:underline focus-visible:outline-2 focus-visible:outline-ps-focus"
-        >
-          {children}
-        </button>
-      )}
-    </li>
-  )
-}
-
-function Separator() {
-  return (
-    <li aria-hidden className="text-ps-border-strong">
-      ›
-    </li>
   )
 }
 

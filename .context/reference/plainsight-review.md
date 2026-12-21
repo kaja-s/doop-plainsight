@@ -58,9 +58,9 @@ keeps its place, and the level is read from it by the same rule (`enterReview`).
 every frame's HTML is in: until then the canvas shows a plain light screen ("Loading the review…"), never a
 part-read review nor doop's design chrome, so there is nothing to click that the entry would undo. Whether a
 canvas is a review is known only when it arrives, so the browser remembers the canvases it has seen in review
-mode (`ReviewLoading.tsx`); one never opened there shows doop's loading until it arrives. The sidebar's header holds the
-breadcrumb: the levels above the current one, each zooming out to it, from "Overview" (the name tab names
-the app); the heading below names the current level, so no name shows twice.
+mode (`ReviewLoading.tsx`); one never opened there shows doop's loading until it arrives. The sidebar has no header of
+its own: the way back up is the breadcrumbs beside the name tab (see "The way back"), and the sidebar's
+heading names the current level.
 
 A click on the canvas (`clickAt`): from the app, into the group clicked; in a group, into the test row clicked,
 or into another group; on empty canvas, or outside the test in focus, one level up. Esc goes one level up too.
