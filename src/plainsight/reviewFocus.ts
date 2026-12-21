@@ -10,7 +10,8 @@ import { frameHtmlReady } from '../lib/pages'
 import { MAX_ZOOM } from '../lib/layoutZoom'
 import { useStore } from '../lib/store'
 import { fitBox } from '../lib/viewFit'
-import { buildReviewModel, type Box, type ReviewModel } from './reviewModel'
+import { reviewView, type Box, type ReviewModel } from './reviewModel'
+import { useReviewLayout } from './reviewMap'
 import { REVIEW_FIT_MAX_ZOOM, REVIEW_MIN_ZOOM, reviewInsets } from './reviewLayout'
 
 export type ReviewFocus = { level: 'app' } | { level: 'group'; groupId: string } | { level: 'test'; testId: string }
@@ -272,7 +273,8 @@ function settleEntry() {
   const { entry, canvasId, off } = entering
   off()
   entering = null
-  const model = buildReviewModel(state.canvas.frames)
+  /* the review as the reviewer's layout places it: the map moves every frame */
+  const model = reviewView(state.canvas.frames, useReviewLayout.getState().layout).model
   if (model) {
     const linked = entry.kind === 'frame' ? linkedLevel(model, entry.frameId) : null
     if (linked) {
@@ -281,11 +283,26 @@ function settleEntry() {
       useStore.getState().setViewport(reviewFit(linked.box))
       setFocus(linked.focus)
     } else {
-      if (entry.kind !== 'saved') useStore.getState().setViewport(reviewFit(model.box))
+      /* a kept camera stays, unless it shows none of the review (kept in another layout's places) */
+      if (entry.kind !== 'saved' || !showsAny(model.box)) useStore.getState().setViewport(reviewFit(model.box))
       setFocus(focusForCamera(model))
     }
   }
   useReviewFocus.setState({ ready: canvasId })
+}
+
+/** whether the camera shows any of a box */
+function showsAny(box: Box) {
+  const vp = useCamera.getState().viewport
+  const stage = stageViewportSize()
+  const left = -vp.x / vp.zoom
+  const top = -vp.y / vp.zoom
+  return (
+    box.x < left + stage.width / vp.zoom &&
+    box.x + box.width > left &&
+    box.y < top + stage.height / vp.zoom &&
+    box.y + box.height > top
+  )
 }
 
 /** the level a link to a frame opens on: its test, or its group; else none (the overview) */

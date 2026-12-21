@@ -55,7 +55,7 @@ fit the glide lands on, so a camera that lands on a level reads as that level, a
 reads as the test even with none in focus (a reload on the only test of its group). A first visit opens on the
 overview, fitted as Esc fits it; a link to a test or a group (`?frame=`, as doop's status notifications send)
 opens on it, fitted as a click on it; a camera saved from the last visit (a reload, even mid-glide, or Back)
-keeps its place, and the level is read from it by the same rule (`enterReview`). The review draws only once
+keeps its place, unless it shows none of the review as the current layout places it (a camera kept from the other layout), which opens on the overview; the level is read from it by the same rule (`enterReview`). The review draws only once
 every frame's HTML is in: until then the canvas shows a plain light screen with three small cards lighting up in turn over "Loading the memento…" (still under reduced motion), never a
 part-read review nor doop's design chrome, so there is nothing to click that the entry would undo. Whether a
 canvas is a review is known only when it arrives, so the browser remembers the canvases it has seen in review
