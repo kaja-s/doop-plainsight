@@ -44,18 +44,21 @@ export function setPanelWidth(width: number, keep = false) {
   }
 }
 
+/** the sidebar floats this far in from the canvas's right edge (and 8px from its top and bottom, as the tabs) */
+export const PANEL_GAP = 12
+
 /** room at the top for the tab with the project's name (8px down, 36px tall) */
 export const REVIEW_TOP_INSET = 52
 
 /** the stage's insets for the sidebar as wide as it is now, read when a fit is worked out */
 export function reviewInsets(): StageInsets {
-  return { top: REVIEW_TOP_INSET, right: useReviewPanel.getState().width, bottom: 0, left: 0 }
+  return { top: REVIEW_TOP_INSET, right: useReviewPanel.getState().width + PANEL_GAP, bottom: 0, left: 0 }
 }
 
 /** the same, following the sidebar as it is dragged */
 export function useReviewInsets(): StageInsets {
   const right = useReviewPanel((s) => s.width)
-  return useMemo(() => ({ top: REVIEW_TOP_INSET, right, bottom: 0, left: 0 }), [right])
+  return useMemo(() => ({ top: REVIEW_TOP_INSET, right: right + PANEL_GAP, bottom: 0, left: 0 }), [right])
 }
 
 /** the most a level's fit zooms in: a test's HTML at its own size, never blown up. The camera's glide

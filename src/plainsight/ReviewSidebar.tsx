@@ -34,7 +34,7 @@ import {
   type ReviewModel,
   type ReviewTest,
 } from './reviewModel'
-import { REVIEW_PANEL_MIN, REVIEW_PANEL_W, panelMax, setPanelWidth, useReviewPanel } from './reviewLayout'
+import { FLOATING, REVIEW_PANEL_MIN, REVIEW_PANEL_W, panelMax, setPanelWidth, useReviewPanel } from './reviewLayout'
 import { changedLines, responseOf, statesOf, withoutScripts } from './reviewStates'
 import { CodeSnippet } from './CodeSnippet'
 import { SpecText, testSource } from './reviewText'
@@ -149,12 +149,15 @@ export function ReviewSidebar() {
       ref={aside}
       aria-label="Review"
       data-review-sidebar
-      className="absolute inset-y-0 right-0 z-40 flex max-w-full flex-col border-l border-ps-border bg-ps-page shadow-[-1px_0_2px_rgba(0,0,0,0.04),-8px_0_24px_rgba(0,0,0,0.08)] text-ps-text"
+      className={cn(
+        'absolute inset-y-2 right-3 z-40 flex max-w-[calc(100%-24px)] flex-col rounded-[12px] text-ps-text',
+        FLOATING,
+      )}
       style={{ width }}
     >
       <PanelEdge width={width} />
       {/* long words wrap where they show; the body never scrolls sideways */}
-      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pt-5 pb-8">
+      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain rounded-[11px] px-5 pt-5 pb-8">
         {test ? (
           <TestLevel key={test.testId} model={review} test={test} />
         ) : group ? (

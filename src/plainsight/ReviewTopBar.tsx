@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { focusedParts, goApp, goGroup, useReviewFocus } from './reviewFocus'
 import { useReviewModel, type ReviewModel } from './reviewModel'
-import { FLOATING, useReviewPanel } from './reviewLayout'
+import { FLOATING, PANEL_GAP, useReviewPanel } from './reviewLayout'
 
 /* what the tab shows, from all of it down: as the room left of the sidebar narrows, the bar goes,
    then the words "tests accepted" (still read out), then the name is cut short (never under
@@ -48,7 +48,7 @@ export function ReviewTopBar() {
     <div
       ref={room}
       className="pointer-events-none absolute top-2 left-3 z-40"
-      style={{ width: `calc(100% - ${panel + 24}px)` }}
+      style={{ width: `calc(100% - ${panel + PANEL_GAP + 24}px)` }}
     >
       <div className="flex max-w-full items-center gap-2">
         <Tab title={model.title} total={total} accepted={accepted} fit={fit} />
