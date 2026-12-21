@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import type { Frame } from '../../shared/types'
 import { canEditOpenCanvas, reviewActive, useStore } from '../lib/store'
-import { FADE, LIFT, useReviewLooks } from '../plainsight/ReviewCanvas'
+import { FADE, useReviewLooks } from '../plainsight/ReviewCanvas'
 import { isCanvasElement } from '../lib/drawing'
 import { cn } from '../lib/utils'
 import { useElementMove } from './ElementMove'
@@ -235,14 +235,10 @@ export const FrameView = memo(function FrameView({
           /* the whole frame turns about its centre: surface, name, grips */
           transform: frame.rotation ? `rotate(${frame.rotation}deg)` : undefined,
           zIndex: wrapperZ,
-          /* review mode: a test card lifts off its block, clipped to its HTML's own 12px corners (the
-             surface under it is square) */
+          /* review mode: a test sits straight on its block, no card of its own (reviewView) */
           ...(reviewLook && {
             opacity: reviewLook.opacity,
             transition: FADE,
-            borderRadius: 12,
-            overflow: 'hidden',
-            boxShadow: LIFT,
           }),
           '--editing-color': stream?.color ?? remoteEditor?.color ?? flash?.color,
         } as React.CSSProperties

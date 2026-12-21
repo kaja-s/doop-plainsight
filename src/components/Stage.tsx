@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { reviewActive, roleOf, toolAllowed, useStore } from '../lib/store'
 import { ReviewBlocks, ReviewMarks } from '../plainsight/ReviewCanvas'
+import { useReviewView } from '../plainsight/reviewModel'
 import { ReviewDots } from '../plainsight/ReviewDots'
 import { enterReview } from '../plainsight/reviewFocus'
 import { REVIEW_FIT_MAX_ZOOM } from '../plainsight/reviewLayout'
@@ -1381,7 +1382,12 @@ const FrameStack = memo(function FrameStack({
   /** told the frames once their boxes are in (useParkedFrames) */
   onDrawn: (frames: readonly Frame[]) => void
 }) {
-  const frames = usePageCanvas()?.frames ?? NO_FRAMES
+  const pageFrames = usePageCanvas()?.frames ?? NO_FRAMES
+  /* plainsight review mode: the frames as the review draws them (reviewView): bare test cards,
+     and in the map layout where the map puts them */
+  const review = useStore(reviewActive)
+  const placed = useReviewView()?.placed
+  const frames = review && placed ? placed : pageFrames
   const pending = useStore((s) => s.pendingFrames)
   useLayoutEffect(() => onDrawn(frames), [frames, onDrawn])
   const mounted = useMemo(() => [...frames].sort(byCreation), [frames])

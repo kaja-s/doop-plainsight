@@ -141,7 +141,10 @@ export function FrameSurface({
           /* the white a design without a background sits on, one screen
                  pixel in from the edge: painted to the edge, it showed past the
                  scaled iframe's antialiased edge as a light seam */
-          !standalone && "before:absolute before:inset-[calc(1px/var(--zoom,1))] before:bg-white before:content-['']",
+          /* plainsight review mode: none, so a test sits straight on its group */
+          !standalone &&
+            !review &&
+            "before:absolute before:inset-[calc(1px/var(--zoom,1))] before:bg-white before:content-['']",
           /* Select keeps the arrow, like Figma: the frame is a thing to
                  point at, not a handle. The Hand tool's grab and the Comment
                  tool's bubble come from the Stage, which overrides every

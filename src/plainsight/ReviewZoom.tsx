@@ -4,8 +4,11 @@
 import { MinusIcon, PlusIcon } from '@/components/ui/icons'
 import { useCamera } from '../lib/camera'
 import { cn } from '@/lib/utils'
-import { atZoomLimit, zoomBy } from './reviewFocus'
+import { useEffect, useRef } from 'react'
+import { atZoomLimit, goApp, zoomBy } from './reviewFocus'
 import { FLOATING } from './reviewLayout'
+import { setReviewLayout, useReviewLayout, type ReviewLayout } from './reviewMap'
+import { useReviewModel } from './reviewModel'
 
 /* 36px squares; the pointer reaches 2px past their outer edges (a 40px hit area) and never into
    the other button. Each rounds its own outer corners, so the group needs no clipping and a focus
@@ -18,28 +21,76 @@ export function ReviewZoom() {
   const atMin = useCamera((s) => atZoomLimit(s.viewport.zoom, -1))
   const atMax = useCamera((s) => atZoomLimit(s.viewport.zoom, 1))
   return (
-    <div role="group" aria-label="Zoom" className={cn('absolute bottom-4 left-3 z-40 flex rounded-[8px]', FLOATING)}>
-      <button
-        type="button"
-        aria-label="Zoom out"
-        title="Zoom out"
-        className={cn(zoomButton, 'before:-start-0.5 before:end-0')}
-        disabled={atMin}
-        onClick={() => zoomBy(-1)}
-      >
-        <MinusIcon size={16} />
-      </button>
-      <span aria-hidden className="w-px self-stretch bg-ps-border" />
-      <button
-        type="button"
-        aria-label="Zoom in"
-        title="Zoom in"
-        className={cn(zoomButton, 'before:start-0 before:-end-0.5')}
-        disabled={atMax}
-        onClick={() => zoomBy(1)}
-      >
-        <PlusIcon size={16} />
-      </button>
+    <div className="absolute bottom-4 left-3 z-40 flex gap-2">
+      <div role="group" aria-label="Zoom" className={cn('flex rounded-[8px]', FLOATING)}>
+        <button
+          type="button"
+          aria-label="Zoom out"
+          title="Zoom out"
+          className={cn(zoomButton, 'before:-start-0.5 before:end-0')}
+          disabled={atMin}
+          onClick={() => zoomBy(-1)}
+        >
+          <MinusIcon size={16} />
+        </button>
+        <span aria-hidden className="w-px self-stretch bg-ps-border" />
+        <button
+          type="button"
+          aria-label="Zoom in"
+          title="Zoom in"
+          className={cn(zoomButton, 'before:start-0 before:-end-0.5')}
+          disabled={atMax}
+          onClick={() => zoomBy(1)}
+        >
+          <PlusIcon size={16} />
+        </button>
+      </div>
+      <LayoutSwitch />
+    </div>
+  )
+}
+
+const LAYOUTS: { value: ReviewLayout; label: string; hint: string }[] = [
+  { value: 'grid', label: 'Grid', hint: 'The groups in rows, as pushed' },
+  {
+    value: 'map',
+    label: 'Map',
+    hint: 'The app in the middle, its areas round it',
+  },
+]
+
+/** Grid or Map: how review mode lays the canvas out (reviewMap). A switch flies to the overview. */
+function LayoutSwitch() {
+  const layout = useReviewLayout((s) => s.layout)
+  const model = useReviewModel()
+  const shown = useRef(layout)
+  useEffect(() => {
+    if (shown.current === layout || !model) return
+    shown.current = layout
+    goApp(model)
+  }, [layout, model])
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Layout"
+      className={cn('flex h-9 items-center gap-0.5 rounded-[8px] p-0.5', FLOATING)}
+    >
+      {LAYOUTS.map((l) => (
+        <button
+          key={l.value}
+          type="button"
+          role="radio"
+          aria-checked={layout === l.value}
+          title={l.hint}
+          className={cn(
+            'h-full rounded-[6px] px-3 text-[13px] leading-5 font-medium transition-[background-color,color] duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ps-focus',
+            layout === l.value ? 'bg-ps-track text-ps-text' : 'text-ps-secondary hover:bg-ps-soft hover:text-ps-text',
+          )}
+          onClick={() => setReviewLayout(l.value)}
+        >
+          {l.label}
+        </button>
+      ))}
     </div>
   )
 }

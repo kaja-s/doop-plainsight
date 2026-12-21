@@ -8,6 +8,7 @@ import type { Frame, FrameApproval } from '../../shared/types'
 import { reviewStatusOf, type ReviewStatus } from '../../shared/reviewStatus'
 import { useStore } from '../lib/store'
 import { clusterIndexes } from './reviewClusters'
+import { groupHead, planMap, placeFrames, useReviewLayout, type MapPlan, type ReviewLayout } from './reviewMap'
 
 export interface Box {
   x: number
@@ -84,7 +85,28 @@ export function frameMeta(frame: Pick<Frame, 'id' | 'html'>): Meta | null {
 }
 
 const str = (value: unknown) => (typeof value === 'string' ? value : '')
-const boxOf = (f: Box): Box => ({ x: f.x, y: f.y, width: f.width, height: f.height })
+const boxOf = (f: Box): Box => ({
+  x: f.x,
+  y: f.y,
+  width: f.width,
+  height: f.height,
+})
+
+/** A group's block: round its tests, a band for its title over them, padding at the sides and
+ *  bottom; from the group's frame only where it has no tests. Not the frame's own size: push_doop
+ *  sizes it to a whole row, wider than the tests it holds. */
+function groupBox(frame: Box | null, tests: Box[]): Box {
+  if (!tests.length) return frame ? boxOf(frame) : union([])
+  const inner = union(tests)
+  const pad = Math.max(32, inner.width * 0.02)
+  const head = groupHead(inner.width)
+  return {
+    x: inner.x - pad,
+    y: inner.y - head,
+    width: inner.width + 2 * pad,
+    height: inner.height + head + pad,
+  }
+}
 
 export function union(boxes: Box[]): Box {
   if (!boxes.length) return { x: 0, y: 0, width: 1, height: 1 }
@@ -162,7 +184,10 @@ export function buildReviewModel(frames: readonly Frame[]): ReviewModel | null {
       areaTitle: str(g?.meta.areaTitle),
       cluster: 0,
       frameId: g?.frame.id ?? null,
-      box: union([...(g ? [boxOf(g.frame)] : []), ...own.map((t) => t.box)]),
+      box: groupBox(
+        g?.frame ?? null,
+        own.map((t) => t.box),
+      ),
       tests: own,
       accepted: own.filter((t) => t.status === 'accepted').length,
     }
@@ -181,8 +206,70 @@ export function buildReviewModel(frames: readonly Frame[]): ReviewModel | null {
   }
 }
 
-/** The open canvas's review model, rebuilt when its frames change. */
-export function useReviewModel(): ReviewModel | null {
+export interface ReviewView {
+  model: ReviewModel | null
+  /** the map's plan, in the map layout */
+  plan: MapPlan | null
+  /** the frames where the layout puts them */
+  placed: readonly Frame[]
+}
+
+/* a test frame's HTML draws it as a white card; review mode lays its states straight on the group */
+const BARE = '<style>html,body{background:transparent!important}body{border-color:transparent!important}</style>'
+const bareFrames = new WeakMap<Frame, Frame>()
+function bare(f: Frame): Frame {
+  if (frameMeta(f)?.level !== 'test') return f
+  let out = bareFrames.get(f)
+  if (!out)
+    bareFrames.set(
+      f,
+      (out = {
+        ...f,
+        html: f.html.includes('</head>') ? f.html.replace('</head>', BARE + '</head>') : BARE + f.html,
+      }),
+    )
+  return out
+}
+
+const views = {
+  grid: new WeakMap<readonly Frame[], ReviewView>(),
+  map: new WeakMap<readonly Frame[], ReviewView>(),
+}
+
+/** The review of a canvas's frames in a layout: the grid reads them where they are; the map works
+ *  out new places from that (reviewMap) and reads the frames again there. One per frame list. */
+export function reviewView(frames: readonly Frame[], layout: ReviewLayout): ReviewView {
+  const hit = views[layout].get(frames)
+  if (hit) return hit
+  let view: ReviewView
+  const grid = layout === 'grid' ? null : reviewView(frames, 'grid')
+  if (!grid)
+    view = {
+      model: buildReviewModel(frames),
+      plan: null,
+      placed: frames.map(bare),
+    }
+  else if (!grid.model) view = grid
+  else {
+    const plan = planMap(grid.model)
+    const placed = placeFrames(frames, plan).map(bare)
+    const model = buildReviewModel(placed)
+    /* the overview takes in the app's card and every area's panel */
+    if (model) model.box = union([plan.hub, ...plan.areas.map((a) => a.box)])
+    view = { model, plan, placed }
+  }
+  views[layout].set(frames, view)
+  return view
+}
+
+/** The open canvas's review, in the reviewer's layout, rebuilt when its frames change. */
+export function useReviewView(): ReviewView | null {
   const frames = useStore((s) => s.canvas?.frames)
-  return useMemo(() => (frames ? buildReviewModel(frames) : null), [frames])
+  const layout = useReviewLayout((s) => s.layout)
+  return useMemo(() => (frames ? reviewView(frames, layout) : null), [frames, layout])
+}
+
+/** The open canvas's review model, rebuilt when its frames or the layout change. */
+export function useReviewModel(): ReviewModel | null {
+  return useReviewView()?.model ?? null
 }

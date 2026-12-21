@@ -14,7 +14,9 @@ import { useEffect, type CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
 import { focusedParts, useReviewFocus, useReviewReady } from './reviewFocus'
 import { clusterColors } from './reviewClusters'
-import { useReviewModel, type Box, type ReviewModel, type ReviewTest } from './reviewModel'
+import { useReviewView, type Box, type ReviewModel, type ReviewTest } from './reviewModel'
+import { centre, edgeToward, type MapPlan } from './reviewMap'
+import { useCamera } from '../lib/camera'
 
 /** how a frame shows in review mode. No frame takes the pointer or the keyboard (FrameView makes
  *  each inert), so a wheel, a pinch or a drag over the test in focus moves the camera as anywhere. */
@@ -31,7 +33,7 @@ const NEIGHBOUR = 0.45
 /** the other groups while one is in focus */
 const OTHER_GROUP = 0.4
 
-function looksFor(model: ReviewModel, focus: ReturnType<typeof focusedParts>) {
+function looksFor(model: ReviewModel, focus: ReturnType<typeof focusedParts>, map: boolean) {
   const looks: Record<string, ReviewLook> = {}
   const hidden = { opacity: 0 }
   for (const id of [model.frameIds.app, ...model.frameIds.areas]) if (id) looks[id] = hidden
@@ -39,12 +41,15 @@ function looksFor(model: ReviewModel, focus: ReturnType<typeof focusedParts>) {
     if (g.frameId) looks[g.frameId] = hidden
     for (const t of g.tests) {
       const inGroup = focus.group?.id === g.id
+      /* the map shows every test on its group from the start; the grid shows a group's when it opens */
       looks[t.frameId] =
-        focus.level === 'app' || !inGroup
-          ? hidden
-          : focus.level === 'group'
-            ? { opacity: 1 }
-            : { opacity: t.testId === focus.test?.testId ? 1 : NEIGHBOUR }
+        map && (focus.level === 'app' || !inGroup)
+          ? { opacity: focus.level === 'app' ? 1 : OTHER_GROUP }
+          : focus.level === 'app' || !inGroup
+            ? hidden
+            : focus.level === 'group'
+              ? { opacity: 1 }
+              : { opacity: t.testId === focus.test?.testId ? 1 : NEIGHBOUR }
     }
   }
   return looks
@@ -84,17 +89,26 @@ function screenBox(b: Box) {
 /** Under the frames, in world space: a block per group. Publishes the frames' looks. */
 export function ReviewBlocks() {
   /* nothing until the review has settled on entry (enterReview) */
-  const model = useReviewModel()
+  const view = useReviewView()
+  const model = view?.model ?? null
+  const plan = view?.plan ?? null
   const ready = useReviewReady()
   const focus = useReviewFocus((s) => s.focus)
   const parts = model ? focusedParts(model, focus) : null
   useEffect(() => {
-    if (model && parts && ready) useReviewLooks.setState({ looks: looksFor(model, parts) })
-  }, [model, ready, parts?.level, parts?.group?.id, parts?.test?.testId]) // oxlint-disable-line react-hooks/exhaustive-deps
+    if (model && parts && ready) useReviewLooks.setState({ looks: looksFor(model, parts, !!plan) })
+  }, [model, plan, ready, parts?.level, parts?.group?.id, parts?.test?.testId]) // oxlint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => useReviewLooks.setState({ looks: {} }), [])
   if (!model || !parts || !ready) return null
   return (
     <div className="pointer-events-none absolute top-0 left-0" data-review-blocks="">
+      {plan && (
+        <MapBackdrop
+          model={model}
+          plan={plan}
+          openArea={parts.level === 'app' ? null : (parts.group?.areaTitle ?? null)}
+        />
+      )}
       {model.groups.map((g) => {
         const current = parts.group?.id === g.id
         const selected = current && parts.level === 'group'
@@ -104,15 +118,16 @@ export function ReviewBlocks() {
             key={g.id}
             className="absolute rounded-[calc(8px/var(--zoom,1))] border-solid"
             style={{
-              backgroundColor: selected ? tint.selected : tint.fill,
+              /* on the map a group is a near-white box on its area's tinted panel */
+              backgroundColor: selected ? tint.selected : plan ? 'rgba(255, 255, 255, 0.72)' : tint.fill,
               left: g.box.x,
               top: g.box.y,
               width: g.box.width,
               height: g.box.height,
-              borderWidth: selected ? 'calc(2px / var(--zoom, 1))' : 'calc(1px / var(--zoom, 1))',
+              borderWidth: 'calc(1px / var(--zoom, 1))',
               borderColor: selected ? 'var(--color-ps-text)' : tint.edge,
               opacity: parts.level !== 'app' && !current ? OTHER_GROUP : 1,
-              boxShadow: LIFT,
+              boxShadow: plan ? undefined : LIFT,
               transition: FADE,
             }}
           />
@@ -125,7 +140,9 @@ export function ReviewBlocks() {
 /** Over everything, in screen px: each block's title and count, each test's status badge, the
  *  selected test's border, and the areas a click goes to, lit on hover. */
 export function ReviewMarks({ layer }: { layer: HTMLElement }) {
-  const model = useReviewModel()
+  const view = useReviewView()
+  const model = view?.model ?? null
+  const plan = view?.plan ?? null
   const focus = useReviewFocus((s) => s.focus)
   const ready = useReviewReady()
   if (!model || !ready) return null
@@ -182,34 +199,49 @@ export function ReviewMarks({ layer }: { layer: HTMLElement }) {
               </div>
               <p
                 aria-hidden
-                className="hidden max-w-full shrink-0 self-start truncate rounded-[4px] border border-ps-border bg-ps-surface px-2 py-1 text-[14px] leading-5 font-semibold text-ps-text shadow-[0_1px_2px_rgba(0,0,0,0.08)] @max-[200px]:block"
+                className={cn(
+                  'hidden max-w-full shrink-0 self-start truncate rounded-[4px] border border-ps-border bg-ps-surface px-2 py-1 text-[14px] leading-5 font-semibold text-ps-text shadow-[0_1px_2px_rgba(0,0,0,0.08)] @max-[110px]:invisible',
+                  /* on the map the tests show under it and the area tags name the overview: no tab */
+                  !plan && '@max-[200px]:block',
+                )}
                 style={{ opacity: label, transition: FADE }}
               >
                 {g.title}
               </p>
-              <div
-                className="flex min-h-0 flex-1 flex-col gap-1.5 @max-[200px]:gap-1"
-                style={{ opacity: open ? 0 : dimmed ? OTHER_GROUP : 1, transition: FADE }}
-              >
-                {g.tests.map((t) => (
-                  <div
-                    key={t.frameId}
-                    className="relative min-h-0 flex-1 rounded-[2px] bg-white/65 [container-type:size]"
-                  >
-                    <Badge test={t} hidden={open} className={SLOT_BADGE} />
-                  </div>
-                ))}
-              </div>
+              {/* on the map the tests sit on the block themselves, so it needs no placeholders */}
+              {!plan && (
+                <div
+                  className="flex min-h-0 flex-1 flex-col gap-1.5 @max-[200px]:gap-1"
+                  style={{
+                    opacity: open ? 0 : dimmed ? OTHER_GROUP : 1,
+                    transition: FADE,
+                  }}
+                >
+                  {g.tests.map((t) => (
+                    <div
+                      key={t.frameId}
+                      className="relative min-h-0 flex-1 rounded-[2px] bg-white/65 [container-type:size]"
+                    >
+                      <Badge test={t} hidden={open} className={SLOT_BADGE} />
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )
       })}
+      {plan && <AreaTags model={model} plan={plan} />}
       {model.tests.map((t) => (
-        <StatusBadge key={t.frameId} test={t} open={parts.level !== 'app' && parts.group?.id === t.groupId} />
+        <StatusBadge
+          key={t.frameId}
+          test={t}
+          open={!!plan || (parts.level !== 'app' && parts.group?.id === t.groupId)}
+        />
       ))}
       {parts.level === 'test' && parts.test && (
         <div
-          className="pointer-events-none absolute border-2 border-ps-text"
+          className="pointer-events-none absolute border border-ps-text"
           style={{ ...screenBox(parts.test.box), borderRadius: CARD_RADIUS }}
         />
       )}
@@ -282,5 +314,161 @@ function StatusBadge({ test, open }: { test: ReviewTest; open: boolean }) {
         transition: FADE,
       }}
     />
+  )
+}
+
+/** a gentle S from a to b, both handles along the longer axis */
+function curve(a: { x: number; y: number }, b: { x: number; y: number }, bend = 0.35) {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  return Math.abs(dx) > Math.abs(dy)
+    ? `M${a.x},${a.y} C${a.x + dx * bend},${a.y} ${b.x - dx * bend},${b.y} ${b.x},${b.y}`
+    : `M${a.x},${a.y} C${a.x},${a.y + dy * bend} ${b.x},${b.y - dy * bend} ${b.x},${b.y}`
+}
+
+/** The map under the groups, in world space: a thin line from the app's card to each area, each
+ *  area's tinted panel, and the app's card in the middle (its name and description, sized with the
+ *  card so they read wherever the panels do). An open group's area stays; the others dim. */
+function MapBackdrop({ model, plan, openArea }: { model: ReviewModel; plan: MapPlan; openArea: string | null }) {
+  const hub = centre(plan.hub)
+  const all = [plan.hub, ...plan.areas.map((a) => a.box)]
+  const x0 = Math.min(...all.map((b) => b.x))
+  const y0 = Math.min(...all.map((b) => b.y))
+  const x1 = Math.max(...all.map((b) => b.x + b.width))
+  const y1 = Math.max(...all.map((b) => b.y + b.height))
+  const dim = (title: string) => (openArea !== null && openArea !== title ? OTHER_GROUP : 1)
+  return (
+    <>
+      <svg
+        aria-hidden
+        className="absolute overflow-visible"
+        style={{ left: x0, top: y0, width: x1 - x0, height: y1 - y0 }}
+        viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`}
+      >
+        {plan.areas.map((a) => {
+          const from = edgeToward(plan.hub, centre(a.box))
+          const to = edgeToward(a.box, hub)
+          return (
+            <path
+              key={a.title + a.box.x}
+              d={curve(from, to)}
+              fill="none"
+              stroke={clusterColors(a.cluster).ink}
+              strokeOpacity={0.5}
+              strokeWidth={1}
+              vectorEffect="non-scaling-stroke"
+              style={{ opacity: dim(a.title), transition: FADE }}
+            />
+          )
+        })}
+      </svg>
+      {plan.areas.map((a) => {
+        const tint = clusterColors(a.cluster)
+        return (
+          <div
+            key={a.title + a.box.x}
+            className="absolute rounded-[calc(12px/var(--zoom,1))] border-solid"
+            style={{
+              left: a.box.x,
+              top: a.box.y,
+              width: a.box.width,
+              height: a.box.height,
+              backgroundColor: tint.fill,
+              borderWidth: 'calc(1px / var(--zoom, 1))',
+              borderColor: tint.edge,
+              boxShadow: LIFT,
+              opacity: dim(a.title),
+              transition: FADE,
+            }}
+          />
+        )
+      })}
+      <div
+        className="absolute flex flex-col justify-center rounded-[calc(12px/var(--zoom,1))] border-solid border-ps-border bg-ps-surface [container-type:inline-size]"
+        style={{
+          left: plan.hub.x,
+          top: plan.hub.y,
+          width: plan.hub.width,
+          height: plan.hub.height,
+          padding: '0 6cqw',
+          borderWidth: 'calc(1px / var(--zoom, 1))',
+          boxShadow: LIFT,
+          opacity: openArea === null ? 1 : OTHER_GROUP,
+          transition: FADE,
+        }}
+      >
+        <p className="text-[3.2cqw] leading-[1.3] font-semibold text-ps-secondary">Project</p>
+        <p className="mt-[1cqw] line-clamp-2 text-[7cqw] leading-[1.15] font-semibold text-balance text-ps-text">
+          {model.title}
+        </p>
+        {model.description && (
+          <p className="mt-[2cqw] line-clamp-3 text-[3.6cqw] leading-[1.45] text-pretty text-ps-secondary">
+            {model.description}
+          </p>
+        )}
+        <p className="mt-[3cqw] text-[3.2cqw] leading-[1.3] text-ps-secondary tabular-nums">
+          {model.accepted} of {model.tests.length} tests accepted
+        </p>
+      </div>
+    </>
+  )
+}
+
+/* an area tag's height and the room kept round it, screen px */
+const TAG_H = 24
+const TAG_GAP = 4
+
+/** Each area's name on a tag in screen px, above its panel's top-left corner, so the areas read from
+ *  the overview. Where two tags would overlap, the bigger area's keeps its place; the hidden one
+ *  shows while its panel is hovered. Once the panel's own heading has room the tags go. */
+function AreaTags({ model, plan }: { model: ReviewModel; plan: MapPlan }) {
+  const zoom = useCamera((s) => s.viewport.zoom)
+  const focus = useReviewFocus((s) => s.focus)
+  if (focusedParts(model, focus).level !== 'app') return null
+  /* widths are guessed from the text (13px semibold, ~7.4px a character) so no tag is measured */
+  const tags = plan.areas
+    .map((a) => ({
+      area: a,
+      x: a.box.x * zoom,
+      y: a.box.y * zoom - TAG_H - TAG_GAP,
+      w: 28 + a.title.length * 7.4 + 34,
+      size: a.box.width * a.box.height,
+    }))
+    .sort((a, b) => b.size - a.size)
+  const kept: typeof tags = []
+  for (const t of tags)
+    if (
+      !kept.some(
+        (k) =>
+          t.x < k.x + k.w + TAG_GAP &&
+          k.x < t.x + t.w + TAG_GAP &&
+          t.y < k.y + TAG_H + TAG_GAP &&
+          k.y < t.y + TAG_H + TAG_GAP,
+      )
+    )
+      kept.push(t)
+  return (
+    <>
+      {kept.map(({ area: a }) => {
+        const tint = clusterColors(a.cluster)
+        return (
+          <div
+            key={a.title + a.box.x}
+            className="pointer-events-none absolute flex h-6 max-w-72 items-center gap-1.5 rounded-[5px] border border-solid bg-ps-surface px-2 text-[13px] leading-5 font-semibold whitespace-nowrap text-ps-text shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
+            style={{
+              left: `calc(var(--vx, 0px) + ${a.box.x}px * var(--zoom, 1))`,
+              top: `calc(var(--vy, 0px) + ${a.box.y}px * var(--zoom, 1) - ${TAG_H + TAG_GAP}px)`,
+              borderColor: tint.edge,
+            }}
+          >
+            <span aria-hidden className="size-2 shrink-0 rounded-[2px]" style={{ backgroundColor: tint.ink }} />
+            <span className="min-w-0 truncate">{a.title}</span>
+            <span className="shrink-0 font-medium text-ps-secondary tabular-nums">
+              {a.accepted}/{a.tests}
+            </span>
+          </div>
+        )
+      })}
+    </>
   )
 }

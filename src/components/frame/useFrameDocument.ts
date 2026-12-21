@@ -7,7 +7,7 @@ import { editorSession } from '../../lib/editorSession'
 import { noteFrameDocument, requestFrame } from '../../lib/frameBridge'
 import { composeFrame, frameSource, useComposedFrame } from '../../lib/frameCompose'
 import { commitFrameEdit } from '../../lib/frameMutations'
-import { useStore } from '../../lib/store'
+import { reviewActive, useStore } from '../../lib/store'
 import { isTemporaryFrame } from './frameDuplicate'
 import { useFrameRuntime } from './useFrameRuntime'
 
@@ -119,8 +119,10 @@ export function useFrameDocument({
        now, so the check below would take this document for someone else's and post it,
        putting the older document back over the edit in the runtime (and a later edit, made
        on that, would save without it). The render that follows has the frame as it is. */
-    const live = useStore.getState().canvas?.frames.find((f) => f.id === frame.id)
-    if (live && live.html !== frame.html) return
+    const state = useStore.getState()
+    const live = state.canvas?.frames.find((f) => f.id === frame.id)
+    /* plainsight review mode draws its own copy of a test's HTML (reviewView) and edits nothing */
+    if (live && live.html !== frame.html && !reviewActive(state)) return
     /* the runtime made this document itself (an edit), and the canvas's styles in it are current */
     if (html === localHtml.current && shared === shownShared.current) return
     const basis = savedEdit.current?.html === html ? savedEdit.current.edit : undefined

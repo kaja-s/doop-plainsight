@@ -101,18 +101,41 @@ in screen pixels so it reads the same at any zoom: the block's title (up to two 
 until its tests show, a placeholder per test filling the block's width, with the test's badge in its corner.
 Zoomed out (a card under 200px wide, a container query) the title keeps its size on a tab, cut short with an
 ellipsis, and a badge in a short placeholder shrinks, then goes. The ground is dotted, as a whiteboard is (`ReviewDots.tsx`): the dots are held to the world, 24 to 48px apart on
-screen at any zoom, a finer grid fading in as they spread, so a zoom never pops. Blocks and test cards cast a soft shadow,
+screen at any zoom, a finer grid fading in as they spread, so a zoom never pops. A block is sized to its tests, not to its group frame (push_doop sizes that to a whole row): round the tests, padded, with a band over them for the title that grows with the group (`groupHead`), so the title never lands on a test at the zoom that fits the group. A test has no card of its own: review mode draws a copy of its HTML with the white card and its border taken out (`reviewView`), and no white underlay (`FrameSurface`), so its states sit straight on the block. Blocks cast a soft shadow,
 the same on screen at any zoom (`LIFT`); corners are 8px on screen. Each frame's opacity comes from `useReviewLooks`, faded over 400 ms with the camera:
 
 - App: no test frames, only the blocks and their cards.
-- Group: that group's tests at full strength, its block selected (its cluster's deeper tint, a 2px ink border); the other
+- Group: that group's tests at full strength, its block selected (its cluster's deeper tint, a 1px ink border); the other
   groups dimmed.
-- Test: that test's HTML, a 2px ink border round it, the camera centred on it; its neighbours dimmed. No frame
+- Test: that test's HTML, a 1px ink border round it, the camera centred on it; its neighbours dimmed. No frame
   is live: every frame is `inert` (`FrameView`), so a wheel, pinch or drag over the test moves the camera, and
   the keyboard goes from the zoom buttons to the sidebar.
 
 Once its group is open, a test's badge sits in its card's top-right corner (it cross-fades from the placeholder's): a green check when accepted, a red flag when flagged,
 nothing to review. What a click goes to is lit on hover, with a pointer cursor.
+
+## Grid and map
+
+Two layouts, switched under Grid | Map beside the zoom buttons (`ReviewZoom`, kept in localStorage
+`plainsight:review-layout`); a switch flies to the overview.
+
+- Grid: the frames where push_doop put them.
+- Map (`reviewMap.ts`): the app in the middle, each area round it as a panel in its tint, a thin line (1px on
+  screen, the area's ink at half strength) from the app's card to each panel. An area's groups stack in its
+  panel, each a near-white box with the area's edge, its tests on it in rows. Areas are placed as a sunflower
+  (the first closest to the app, each 137.5° on from the last), then pushed apart until none overlap. The
+  app's card is sized to the map, so it reads like an area from the overview, not bigger. From the overview
+  every test shows on its group, and each area's name is on a tag above its panel (screen px; where two tags
+  would overlap, the bigger area's stays).
+
+Nothing moves a frame for good. `reviewView` works the map out from the frames as they are, and FrameStack and
+the review model read the placed copies while review mode is on; every frame is inert there, so nothing can
+write the borrowed places back (`useFrameDocument` lets review mode's copies through for the same reason).
+
+## The way back
+
+Once a group or test is in focus, breadcrumbs sit beside the name tab (`ReviewTopBar`): All tests › group ›
+test. Each level above the one in focus is a button that flies back to it.
 
 ## Colours
 
@@ -133,6 +156,9 @@ light whatever doop's theme is: `CanvasPage` pins the light theme while a review
 `src/lib/theme.ts`), and lets go when it closes.
 
 ## Statuses and notes
+
+The overview and each group show a tally at the top of the sidebar: how many tests are to review, accepted
+and flagged. In the overview, a group with flagged tests shows how many beside its count.
 
 Three statuses, read from doop's own approval record (`shared/reviewStatus.ts`), so a personal canvas with
 the default statuses needs no workspace:
