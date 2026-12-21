@@ -111,6 +111,38 @@ function separate(boxes: { cx: number; cy: number; w: number; h: number; fixed?:
   }
 }
 
+/** room between two groups' blocks in the grid, world px */
+const GRID_GAP = 48
+
+/** The grid: the groups in push_doop's columns, each block sized to its tests (reviewModel's
+ *  groupBox, a band for the title over them), pushed down, top to bottom, until no two meet. Only
+ *  ever down, so the columns and the reading order stay as pushed. */
+export function planGrid(model: ReviewModel): Map<string, Box> {
+  const places = new Map<string, Box>()
+  const done: Box[] = []
+  for (const g of [...model.groups].sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x)) {
+    const box = { ...g.box }
+    for (let moved = true; moved;) {
+      moved = false
+      for (const d of done)
+        if (
+          box.x < d.x + d.width + GRID_GAP &&
+          d.x < box.x + box.width + GRID_GAP &&
+          box.y < d.y + d.height + GRID_GAP &&
+          d.y < box.y + box.height + GRID_GAP
+        ) {
+          box.y = d.y + d.height + GRID_GAP
+          moved = true
+        }
+    }
+    done.push(box)
+    const dy = box.y - g.box.y
+    if (g.frameId) places.set(g.frameId, box)
+    for (const t of g.tests) places.set(t.frameId, { ...t.box, y: t.box.y + dy })
+  }
+  return places
+}
+
 /** The map for a review model read from the frames where they are (the grid). */
 export function planMap(model: ReviewModel): MapPlan {
   /* the areas in the spec's order, each with its groups */
@@ -202,9 +234,9 @@ export function planMap(model: ReviewModel): MapPlan {
 }
 
 /** The frames with the map's places in, or the frames as they are if the map has none for them. */
-export function placeFrames(frames: readonly Frame[], plan: MapPlan): Frame[] {
+export function placeFrames(frames: readonly Frame[], places: Map<string, Box>): Frame[] {
   return frames.map((f) => {
-    const to = plan.frames.get(f.id)
+    const to = places.get(f.id)
     return to ? { ...f, x: to.x, y: to.y, width: to.width, height: to.height } : f
   })
 }

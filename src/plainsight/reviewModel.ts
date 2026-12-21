@@ -8,7 +8,15 @@ import type { Frame, FrameApproval } from '../../shared/types'
 import { reviewStatusOf, type ReviewStatus } from '../../shared/reviewStatus'
 import { useStore } from '../lib/store'
 import { clusterIndexes } from './reviewClusters'
-import { groupHead, planMap, placeFrames, useReviewLayout, type MapPlan, type ReviewLayout } from './reviewMap'
+import {
+  groupHead,
+  planGrid,
+  planMap,
+  placeFrames,
+  useReviewLayout,
+  type MapPlan,
+  type ReviewLayout,
+} from './reviewMap'
 
 export interface Box {
   x: number
@@ -236,23 +244,24 @@ const views = {
   map: new WeakMap<readonly Frame[], ReviewView>(),
 }
 
-/** The review of a canvas's frames in a layout: the grid reads them where they are; the map works
- *  out new places from that (reviewMap) and reads the frames again there. One per frame list. */
+/** The review of a canvas's frames in a layout: the grid keeps push_doop's columns with the blocks
+ *  pushed apart; the map works out new places (reviewMap). Each reads the frames again where its
+ *  layout puts them. One per frame list. */
 export function reviewView(frames: readonly Frame[], layout: ReviewLayout): ReviewView {
   const hit = views[layout].get(frames)
   if (hit) return hit
   let view: ReviewView
   const grid = layout === 'grid' ? null : reviewView(frames, 'grid')
-  if (!grid)
-    view = {
-      model: buildReviewModel(frames),
-      plan: null,
-      placed: frames.map(bare),
-    }
-  else if (!grid.model) view = grid
+  if (!grid) {
+    /* the frames where push_doop put them, read once to size the blocks, then read again with
+       the blocks pushed apart (planGrid) */
+    const pushed = buildReviewModel(frames)
+    const placed = (pushed ? placeFrames(frames, planGrid(pushed)) : frames).map(bare)
+    view = { model: pushed && buildReviewModel(placed), plan: null, placed }
+  } else if (!grid.model) view = grid
   else {
     const plan = planMap(grid.model)
-    const placed = placeFrames(frames, plan).map(bare)
+    const placed = placeFrames(frames, plan.frames).map(bare)
     const model = buildReviewModel(placed)
     /* the overview takes in the app's card and every area's panel */
     if (model) model.box = union([plan.hub, ...plan.areas.map((a) => a.box)])
