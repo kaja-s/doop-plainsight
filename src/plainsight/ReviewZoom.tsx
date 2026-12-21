@@ -50,16 +50,13 @@ export function ReviewZoom() {
   )
 }
 
+/* the map first: it is the default */
 const LAYOUTS: { value: ReviewLayout; label: string; hint: string }[] = [
+  { value: 'map', label: 'Map', hint: 'Areas around the project' },
   { value: 'grid', label: 'Grid', hint: 'Functionalities in rows, by area' },
-  {
-    value: 'map',
-    label: 'Map',
-    hint: 'Areas around the project',
-  },
 ]
 
-/** Grid or Map: how review mode lays the canvas out (reviewMap). A switch flies to the overview. */
+/** Map or Grid: how review mode lays the canvas out (reviewMap). A switch flies to the overview. */
 function LayoutSwitch() {
   const layout = useReviewLayout((s) => s.layout)
   const model = useReviewModel()
