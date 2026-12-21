@@ -29,7 +29,8 @@ import {
 } from './reviewFocus'
 import { useReviewModel, type ReviewGroup, type ReviewModel, type ReviewTest } from './reviewModel'
 import { REVIEW_PANEL_MIN, REVIEW_PANEL_W, panelMax, setPanelWidth, useReviewPanel } from './reviewLayout'
-import { statesOf, withoutScripts } from './reviewStates'
+import { changedLines, responseOf, statesOf, withoutScripts } from './reviewStates'
+import { CodeSnippet } from './CodeSnippet'
 import { SpecText, testSource } from './reviewText'
 
 /* A move made from the sidebar (a row, a crumb, Accept, Esc) swaps the level under the keyboard:
@@ -423,7 +424,11 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
     if (to) moveFromSidebar(request, () => goTest(model, to.testId))
   }
 
-  const after = statesOf(test.html).at(-1)
+  const states = statesOf(test.html)
+  const after = states.at(-1)
+  /* an API test's result is a response: shown as code, the lines its step changed marked */
+  const response = after ? responseOf(after.html) : null
+  const before = states.length > 1 ? responseOf(states.at(-2)!.html) : null
   const source = testSource(test.testId)
   return (
     <div>
@@ -433,7 +438,18 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
         </h2>
         <StatusChip status={test.status} />
       </div>
-      {after && (
+      {response && (
+        <div className="mt-4">
+          <CodeSnippet
+            label="Expected response"
+            path={response.path}
+            text={response.text}
+            json={response.json}
+            changed={changedLines(before?.text, response.text)}
+          />
+        </div>
+      )}
+      {after && !response && (
         <figure className="mt-4">
           <figcaption className="mb-1.5 text-[12px] font-semibold text-ps-secondary">Expected result</figcaption>
           <StateThumbnail html={after.html} width={after.width} height={after.height} label="Expected result" />
@@ -637,7 +653,10 @@ function Note({ label, text }: { label: string; text: string }) {
   )
 }
 
-/** A state at the column's width: its own HTML in a sandboxed frame, scaled down, inert. */
+/** A state at one fixed size, whatever the sidebar's width: half its own size (a 1440×900 laptop
+ *  screen shows 720 wide, as on the canvas), or less if even the widest sidebar can't hold that. A
+ *  wider sidebar shows more of it, never bigger type; what doesn't fit scrolls sideways. Its own HTML
+ *  in a sandboxed frame, inert, cut to one screen's height (16:10) like the canvas. */
 function StateThumbnail({
   html,
   width,
@@ -649,31 +668,30 @@ function StateThumbnail({
   height: number
   label: string
 }) {
-  const box = useRef<HTMLDivElement>(null)
-  const [shown, setShown] = useState(REVIEW_PANEL_W - 40)
+  const [room, setRoom] = useState(() => panelMax() - 40)
   useEffect(() => {
-    const el = box.current
-    if (!el) return
-    const observer = new ResizeObserver(([entry]) => entry && setShown(entry.contentRect.width))
-    observer.observe(el)
-    return () => observer.disconnect()
+    const fit = () => setRoom(panelMax() - 40)
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
   }, [])
-  const scale = shown / width
+  const scale = Math.min(0.5, room / width)
+  const screen = Math.min(height, Math.round((width * 10) / 16))
   const stillHtml = useMemo(() => withoutScripts(html), [html])
   return (
     <div
-      ref={box}
-      className="overflow-hidden rounded-[8px] bg-ps-surface outline-1 -outline-offset-1 outline-black/10"
-      style={{ height: Math.round(height * scale) }}
+      className="w-fit max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-[8px] bg-ps-surface outline-1 -outline-offset-1 outline-black/10"
+      style={{ height: Math.round(screen * scale) }}
     >
-      <iframe
-        sandbox=""
-        title={label}
-        srcDoc={stillHtml}
-        tabIndex={-1}
-        className="pointer-events-none block origin-top-left border-0"
-        style={{ width, height, transform: `scale(${scale})` }}
-      />
+      <div style={{ width: Math.round(width * scale), height: Math.round(screen * scale) }} className="overflow-hidden">
+        <iframe
+          sandbox=""
+          title={label}
+          srcDoc={stillHtml}
+          tabIndex={-1}
+          className="pointer-events-none block origin-top-left border-0"
+          style={{ width, height: screen, transform: `scale(${scale})` }}
+        />
+      </div>
     </div>
   )
 }

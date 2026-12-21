@@ -10,10 +10,11 @@ export const REVIEW_PANEL_W = 392
 export const REVIEW_PANEL_MIN = 320
 const PANEL_KEY = 'plainsight:review-panel-w'
 
-/** the widest the sidebar goes: 720px, and never more than 60% of the window */
+/** the widest the sidebar goes: 800px, room for a laptop screen at half size (720px), and never more
+ *  than 65% of the window */
 export function panelMax() {
   const win = typeof window === 'undefined' ? 1440 : window.innerWidth
-  return Math.max(REVIEW_PANEL_MIN, Math.min(720, Math.round(win * 0.6)))
+  return Math.max(REVIEW_PANEL_MIN, Math.min(800, Math.round(win * 0.65)))
 }
 
 export function clampPanel(width: number) {
