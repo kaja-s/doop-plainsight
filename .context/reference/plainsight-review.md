@@ -72,7 +72,7 @@ The sidebar's body follows the level, and shows only what that level needs:
 - Group: its title and description, "Accept all N" (the tests still to review; flagged ones stay flagged) and
   its tests with a status dot each.
 - Test: its name and status, an "Expected result" thumbnail (the last state, its own HTML scaled down,
-  without its scripts, and inert), the one-sentence description, Accept and Flag (a note field with Submit), Previous and Next. Accept
+  without its scripts, and inert), the one-sentence description, Accept and Flag (a note field, "Review of the functionality", with Submit), Previous and Next. Accept
   and Submit go on to the next test, unless the reviewer has moved elsewhere while it saved, even away and
   back, or asked for another move. While a test's save is on its way its buttons wait, wherever the reviewer
   went meanwhile, so a second press or ⌘Enter twice sends nothing more. A save refused because the test

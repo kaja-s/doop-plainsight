@@ -492,7 +492,7 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
           }}
         >
           <label htmlFor="review-note" className="text-[13px] font-medium">
-            What is wrong?
+            Review of the functionality
           </label>
           <textarea
             id="review-note"
@@ -511,6 +511,7 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
               }
             }}
             aria-describedby="review-note-keys"
+            placeholder="Expected result, actual result"
             rows={4}
             className="mt-1.5 w-full resize-y rounded-[8px] border border-ps-control bg-ps-surface px-3 py-2 text-[14px] leading-5 outline-none focus:border-ps-focus"
           />
