@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 import { focusedParts, goArea, useReviewFocus, useReviewReady } from './reviewFocus'
 import { clusterColors } from './reviewClusters'
 import { useReviewView, type Box, type ReviewModel, type ReviewTest } from './reviewModel'
-import { centre, edgeToward, type MapPlan } from './reviewMap'
+import { centre, edgeToward, type MapArea, type MapPlan } from './reviewMap'
 import { useCamera } from '../lib/camera'
 
 /** how a frame shows in review mode. No frame takes the pointer or the keyboard (FrameView makes
@@ -232,7 +232,7 @@ export function ReviewMarks({ layer }: { layer: HTMLElement }) {
           </div>
         )
       })}
-      {plan && <AreaTags model={model} plan={plan} />}
+      <AreaTags model={model} areas={view?.areas ?? []} />
       {model.tests.map((t) => (
         <StatusBadge
           key={t.frameId}
@@ -422,12 +422,12 @@ const TAG_GAP = 4
 /** Each area's name on a tag in screen px, above its panel's top-left corner, so the areas read from
  *  the overview. Where two tags would overlap, the bigger area's keeps its place; the hidden one
  *  shows while its panel is hovered. Once the panel's own heading has room the tags go. */
-function AreaTags({ model, plan }: { model: ReviewModel; plan: MapPlan }) {
+function AreaTags({ model, areas }: { model: ReviewModel; areas: readonly MapArea[] }) {
   const zoom = useCamera((s) => s.viewport.zoom)
   const focus = useReviewFocus((s) => s.focus)
   if (focusedParts(model, focus).level !== 'app') return null
   /* widths are guessed from the text (13px semibold, ~7.4px a character) so no tag is measured */
-  const tags = plan.areas
+  const tags = areas
     .map((a) => ({
       area: a,
       x: a.box.x * zoom,

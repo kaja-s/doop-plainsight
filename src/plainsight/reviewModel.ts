@@ -14,6 +14,7 @@ import {
   planMap,
   placeFrames,
   useReviewLayout,
+  type MapArea,
   type MapPlan,
   type ReviewLayout,
 } from './reviewMap'
@@ -219,6 +220,8 @@ export interface ReviewView {
   model: ReviewModel | null
   /** the map's plan, in the map layout */
   plan: MapPlan | null
+  /** each area and the box round its groups (the map's panels), for its tag and a click on it */
+  areas: MapArea[]
   /** the frames where the layout puts them */
   placed: readonly Frame[]
 }
@@ -258,7 +261,8 @@ export function reviewView(frames: readonly Frame[], layout: ReviewLayout): Revi
        the blocks pushed apart (planGrid) */
     const pushed = buildReviewModel(frames)
     const placed = (pushed ? placeFrames(frames, planGrid(pushed)) : frames).map(bare)
-    view = { model: pushed && buildReviewModel(placed), plan: null, placed }
+    const model = pushed && buildReviewModel(placed)
+    view = { model, plan: null, placed, areas: model ? areasOf(model) : [] }
   } else if (!grid.model) view = grid
   else {
     const plan = planMap(grid.model)
@@ -266,10 +270,26 @@ export function reviewView(frames: readonly Frame[], layout: ReviewLayout): Revi
     const model = buildReviewModel(placed)
     /* the overview takes in the app's card and every area's panel */
     if (model) model.box = union([plan.hub, ...plan.areas.map((a) => a.box)])
-    view = { model, plan, placed }
+    view = { model, plan, placed, areas: plan.areas }
   }
   views[layout].set(frames, view)
   return view
+}
+
+/** the areas in the spec's order, each the box round its groups */
+function areasOf(model: ReviewModel): MapArea[] {
+  const out: (MapArea & { groups: ReviewGroup[] })[] = []
+  for (const g of model.groups) {
+    const last = out.at(-1)
+    if (last && last.title === g.areaTitle && last.cluster === g.cluster) last.groups.push(g)
+    else out.push({ title: g.areaTitle, cluster: g.cluster, groups: [g], box: g.box, tests: 0, accepted: 0 })
+  }
+  return out.map(({ groups, ...a }) => ({
+    ...a,
+    box: union(groups.map((g) => g.box)),
+    tests: groups.reduce((n, g) => n + g.tests.length, 0),
+    accepted: groups.reduce((n, g) => n + g.accepted, 0),
+  }))
 }
 
 /** The open canvas's review, in the reviewer's layout, rebuilt when its frames change. */

@@ -71,8 +71,8 @@ const levelHeading = 'text-[20px] leading-7 font-semibold text-balance wrap-brea
 
 /** A click on the canvas moves the level (clickAt), and Esc goes one level up. */
 function useCanvasClicks(model: ReviewModel | null) {
-  /* the map's areas: a click on one from the overview goes to it */
-  const areas = useReviewView()?.plan?.areas
+  /* the areas: a click on one from the overview goes to it */
+  const areas = useReviewView()?.areas
   useEffect(() => {
     if (!model) return
     const review = model
