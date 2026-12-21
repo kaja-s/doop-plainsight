@@ -80,7 +80,7 @@ The sidebar's body follows the level, and shows only what that level needs:
   tabs at once). An accepted or
   flagged test has "Move back to review", which undoes the decision and stays on the test; a flag's note
   goes with it. A note reads "Your flag" when it is the reviewer's own, else "Flag from" its author. In the
-  note field Esc cancels (not a level up) and ⌘/Ctrl+Enter submits. "Show steps", closed at first, holds the
+  note field Esc cancels (not a level up) and ⌘/Ctrl+Enter submits. "Read the test", a dropdown closed at first, holds the
   test's text word for word from its .plain file, its last step, and where the file is (`reviewActions.ts`,
   `reviewStates.ts`, `reviewText.tsx`).
 

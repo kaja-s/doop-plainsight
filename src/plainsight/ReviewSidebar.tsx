@@ -3,7 +3,7 @@
    needs (the app, a group, a test) under a heading that names it.
    Clicking in it moves the canvas; moving the canvas moves it (reviewFocus.ts). */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeftIcon, ArrowRightIcon } from '@/components/ui/icons'
+import { ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { clusterColors } from './reviewClusters'
 import type { ReviewStatus } from '../../shared/reviewStatus'
@@ -588,10 +588,16 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
         </button>
       </div>
 
-      <details className="group mt-6 border-t border-ps-border pt-4">
-        <summary className="cursor-pointer text-[13px] font-medium text-ps-secondary select-none hover:text-ps-text">
-          <span className="group-open:hidden">Show steps</span>
-          <span className="hidden group-open:inline">Hide steps</span>
+      {/* the test as the spec writes it: closed at first, a row as wide as the sidebar with a chevron
+          that turns when it opens */}
+      <details className="group mt-6 border-t border-ps-border">
+        <summary className="-mx-2.5 mt-2 flex h-10 cursor-pointer list-none items-center justify-between rounded-[8px] px-2.5 text-[14px] font-medium text-ps-text transition-[background-color] duration-[120ms] select-none hover:bg-ps-soft focus-visible:outline-2 focus-visible:outline-ps-focus [&::-webkit-details-marker]:hidden">
+          Read the test
+          <ChevronDownIcon
+            size={16}
+            aria-hidden
+            className="shrink-0 text-ps-secondary transition-transform duration-[200ms] ease-out group-open:rotate-180 motion-reduce:transition-none"
+          />
         </summary>
         <div className="mt-3 text-[14px] leading-[21px]">
           {test.description && (
