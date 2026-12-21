@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeftIcon, ArrowRightIcon } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
+import { clusterColors } from './reviewClusters'
 import type { ReviewStatus } from '../../shared/reviewStatus'
 import { MAX_REVIEW_NOTE } from '../../shared/reviewStatus'
 import type { FrameApproval } from '../../shared/types'
@@ -249,7 +250,15 @@ function AppLevel({ model }: { model: ReviewModel }) {
           return (
             <div key={g.id}>
               {heading && (
-                <h3 className="mt-3 mb-2 text-[12px] font-semibold tracking-[0.02em] text-ps-secondary uppercase first:mt-0">
+                <h3 className="mt-3 mb-2 flex items-center gap-2 text-[12px] font-semibold tracking-[0.02em] text-ps-secondary uppercase first:mt-0">
+                  <span
+                    aria-hidden
+                    className="size-2.5 shrink-0 rounded-[3px] border"
+                    style={{
+                      backgroundColor: clusterColors(g.cluster).selected,
+                      borderColor: clusterColors(g.cluster).edge,
+                    }}
+                  />
                   {heading}
                 </h3>
               )}

@@ -13,6 +13,7 @@ import { create } from 'zustand'
 import { useEffect, type CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
 import { focusedParts, useReviewFocus, useReviewReady } from './reviewFocus'
+import { clusterColors } from './reviewClusters'
 import { useReviewModel, type Box, type ReviewModel, type ReviewTest } from './reviewModel'
 
 /** how a frame shows in review mode. No frame takes the pointer or the keyboard (FrameView makes
@@ -97,20 +98,19 @@ export function ReviewBlocks() {
       {model.groups.map((g) => {
         const current = parts.group?.id === g.id
         const selected = current && parts.level === 'group'
+        const tint = clusterColors(g.cluster)
         return (
           <div
             key={g.id}
-            className={cn(
-              'absolute rounded-[calc(8px/var(--zoom,1))] border-solid',
-              selected ? 'bg-ps-soft' : 'bg-ps-block',
-            )}
+            className="absolute rounded-[calc(8px/var(--zoom,1))] border-solid"
             style={{
+              backgroundColor: selected ? tint.selected : tint.fill,
               left: g.box.x,
               top: g.box.y,
               width: g.box.width,
               height: g.box.height,
               borderWidth: selected ? 'calc(2px / var(--zoom, 1))' : 'calc(1px / var(--zoom, 1))',
-              borderColor: selected ? 'var(--color-ps-text)' : 'var(--color-ps-border)',
+              borderColor: selected ? 'var(--color-ps-text)' : tint.edge,
               opacity: parts.level !== 'app' && !current ? OTHER_GROUP : 1,
               boxShadow: LIFT,
               transition: FADE,
@@ -135,7 +135,7 @@ export function ReviewMarks({ layer }: { layer: HTMLElement }) {
       key={key}
       aria-label={label}
       data-review-target={key}
-      className="pointer-events-auto absolute cursor-pointer transition-[background-color,box-shadow] duration-150 hover:bg-ps-soft/40 hover:shadow-[inset_0_0_0_1px_var(--color-ps-border-strong)]"
+      className="pointer-events-auto absolute cursor-pointer transition-[background-color,box-shadow] duration-150 hover:bg-black/[0.03] hover:shadow-[inset_0_0_0_1px_var(--color-ps-border-strong)]"
       style={{ ...screenBox(box), borderRadius: radius }}
     />
   )
@@ -194,7 +194,7 @@ export function ReviewMarks({ layer }: { layer: HTMLElement }) {
                 {g.tests.map((t) => (
                   <div
                     key={t.frameId}
-                    className="relative min-h-0 flex-1 rounded-[2px] bg-ps-track [container-type:size]"
+                    className="relative min-h-0 flex-1 rounded-[2px] bg-white/65 [container-type:size]"
                   >
                     <Badge test={t} hidden={open} className={SLOT_BADGE} />
                   </div>

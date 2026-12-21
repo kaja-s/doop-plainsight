@@ -22,7 +22,7 @@
   --color-ps-accent-hover: #cff222;
   --color-ps-accent-edge: #bfdf1f; /* its hairline, so it holds its shape on white */
   --color-ps-focus: #0a1fd4; /* codeplain blue: focus rings */
-  --color-ps-soft: #e0f5e7; /* light green, nearly white: hovers and the selected block */
+  --color-ps-soft: #f2f2f2; /* a hover on white */
 
   /* a test's status, as on its badge, its dot and its two buttons. Accepted is a dark green and a
      light green: codeplain's two (#223936, #c5dcd9) with their grey taken out (OKLCH chroma 0.03 up
@@ -37,6 +37,62 @@
   --color-ps-flagged-edge: #ebc9c4;
   --color-ps-stale-soft: #fff4d6;
   --color-ps-stale-ink: #b45309;
+}
+
+/* static: the review sets these from TypeScript (reviewClusters), so they are emitted even with
+   no utility class using them */
+@theme static {
+  /* the clusters: one tint per area of the spec, so a group block says which area it is in.
+     Twelve hues 25-35° apart at one lightness (OKLCH, gamut-fitted): fill is the block at rest,
+     selected the block in focus, edge its hairline, ink a swatch or label on either (6:1 and up) */
+  --color-ps-rose-fill: #feeeef;
+  --color-ps-rose-selected: #ffdcdf;
+  --color-ps-rose-edge: #f6c2c6;
+  --color-ps-rose-ink: #7c3b45;
+  --color-ps-coral-fill: #feefea;
+  --color-ps-coral-selected: #ffded3;
+  --color-ps-coral-edge: #f5c5b4;
+  --color-ps-coral-ink: #7c3f2a;
+  --color-ps-amber-fill: #fdf0e2;
+  --color-ps-amber-selected: #fce1c4;
+  --color-ps-amber-edge: #ebcba7;
+  --color-ps-amber-ink: #72480b;
+  --color-ps-sand-fill: #f7f3e1;
+  --color-ps-sand-selected: #f0e7c3;
+  --color-ps-sand-edge: #ddd1a5;
+  --color-ps-sand-ink: #625101;
+  --color-ps-olive-fill: #f1f5e3;
+  --color-ps-olive-selected: #e3ebc7;
+  --color-ps-olive-edge: #cdd7ab;
+  --color-ps-olive-ink: #4e5916;
+  --color-ps-moss-fill: #e9f7e9;
+  --color-ps-moss-selected: #d3efd3;
+  --color-ps-moss-edge: #b9dcb9;
+  --color-ps-moss-ink: #2f5f32;
+  --color-ps-teal-fill: #e2f8f4;
+  --color-ps-teal-selected: #c3f1ea;
+  --color-ps-teal-edge: #a5ded6;
+  --color-ps-teal-ink: #056058;
+  --color-ps-sky-fill: #e2f7fe;
+  --color-ps-sky-selected: #c4eefd;
+  --color-ps-sky-edge: #a5dbec;
+  --color-ps-sky-ink: #005c71;
+  --color-ps-blue-fill: #eaf4ff;
+  --color-ps-blue-selected: #d5e9fe;
+  --color-ps-blue-edge: #b4d5f8;
+  --color-ps-blue-ink: #275582;
+  --color-ps-indigo-fill: #eff2ff;
+  --color-ps-indigo-selected: #e0e5ff;
+  --color-ps-indigo-edge: #c7cef9;
+  --color-ps-indigo-ink: #474c83;
+  --color-ps-violet-fill: #f6efff;
+  --color-ps-violet-selected: #eddfff;
+  --color-ps-violet-edge: #dac8f1;
+  --color-ps-violet-ink: #5e457a;
+  --color-ps-orchid-fill: #feedf8;
+  --color-ps-orchid-selected: #fddaf0;
+  --color-ps-orchid-edge: #edc2dd;
+  --color-ps-orchid-ink: #733d62;
 }
 
 /* the loading screen's word (ReviewLoading) comes in after a moment */

@@ -7,6 +7,7 @@ import { useMemo } from 'react'
 import type { Frame, FrameApproval } from '../../shared/types'
 import { reviewStatusOf, type ReviewStatus } from '../../shared/reviewStatus'
 import { useStore } from '../lib/store'
+import { clusterIndexes } from './reviewClusters'
 
 export interface Box {
   x: number
@@ -39,6 +40,8 @@ export interface ReviewGroup {
   title: string
   description: string
   areaTitle: string
+  /** its area's tint (reviewClusters) */
+  cluster: number
   /** the group's frame, and the box around it and its tests */
   frameId: string | null
   box: Box
@@ -157,12 +160,15 @@ export function buildReviewModel(frames: readonly Frame[]): ReviewModel | null {
       title: str(g?.meta.title) || id,
       description: str(g?.meta.description),
       areaTitle: str(g?.meta.areaTitle),
+      cluster: 0,
       frameId: g?.frame.id ?? null,
       box: union([...(g ? [boxOf(g.frame)] : []), ...own.map((t) => t.box)]),
       tests: own,
       accepted: own.filter((t) => t.status === 'accepted').length,
     }
   })
+  const clusters = clusterIndexes(groups)
+  for (const g of groups) g.cluster = clusters.get(g.id) ?? 0
   const ordered = groups.flatMap((g) => g.tests)
   return {
     title: str(app?.meta.title) || 'App',

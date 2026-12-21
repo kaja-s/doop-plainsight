@@ -101,7 +101,7 @@ screen at any zoom, a finer grid fading in as they spread, so a zoom never pops.
 the same on screen at any zoom (`LIFT`); corners are 8px on screen. Each frame's opacity comes from `useReviewLooks`, faded over 400 ms with the camera:
 
 - App: no test frames, only the blocks and their cards.
-- Group: that group's tests at full strength, its block selected (the soft green fill, a 2px ink border); the other
+- Group: that group's tests at full strength, its block selected (its cluster's deeper tint, a 2px ink border); the other
   groups dimmed.
 - Test: that test's HTML, a 2px ink border round it, the camera centred on it; its neighbours dimmed. No frame
   is live: every frame is `inert` (`FrameView`), so a wheel, pinch or drag over the test moves the camera, and
@@ -116,7 +116,11 @@ A light version of ∗codeplain's system (the website playground's `src/design-s
 `src/plainsight/theme.css` (`bg-ps-surface`, `text-ps-secondary`, …); review components name no colour of their
 own. Neutral greys and ink type (#1A1A1A); codeplain yellow (#E0FF6E, ink type, a deeper yellow hairline) on the
 one filled action of a view (Accept all, Submit), except a test's Accept, which takes its status's green;
-codeplain blue (#0A1FD4) on focus rings; a near-white light green (#E0F5E7) on hovers and the selected block.
+codeplain blue (#0A1FD4) on focus rings; a near-white grey (#F2F2F2) on hovers. Each area of the spec is a
+cluster with its own tint (reviewClusters.ts, theme.css `--color-ps-<hue>-*`): twelve hues at one OKLCH
+lightness, each a fill (the block at rest), a selected fill, an edge and an ink (the swatch beside the
+area's heading in the sidebar). The areas take them in order from blue, five hues apart, with rose and
+moss (nearest the flagged red and the accepted green) last.
 Accepted is a dark green (#134B30: Accept, the check badge, the dot) and a light green (#BAE7CC under dark
 green type: a done count, the all-accepted message): codeplain's green dark and green light with their grey
 taken out, never ∗∗∗plain's fluorescent brand green. The frames
