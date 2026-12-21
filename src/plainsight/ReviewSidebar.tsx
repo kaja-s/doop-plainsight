@@ -662,18 +662,15 @@ function StateThumbnail({
   height: number
   label: string
 }) {
-  const [room, setRoom] = useState(() => panelMax() - 40)
-  useEffect(() => {
-    const fit = () => setRoom(panelMax() - 40)
-    window.addEventListener('resize', fit)
-    return () => window.removeEventListener('resize', fit)
-  }, [])
+  /* the whole screen, as wide as the sidebar's text column (its 20px padding each side): a wider
+     sidebar shows it bigger; the sidebar's own text keeps its size */
+  const room = useReviewPanel((s) => s.width) - 40
   const scale = Math.min(0.5, room / width)
   const screen = Math.min(height, Math.round((width * 10) / 16))
   const stillHtml = useMemo(() => withoutScripts(html), [html])
   return (
     <div
-      className="w-fit max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-[8px] bg-ps-surface outline-1 -outline-offset-1 outline-black/10"
+      className="w-fit max-w-full overflow-hidden rounded-[8px] bg-ps-surface outline-1 -outline-offset-1 outline-black/10"
       style={{ height: Math.round(screen * scale) }}
     >
       <div style={{ width: Math.round(width * scale), height: Math.round(screen * scale) }} className="overflow-hidden">
