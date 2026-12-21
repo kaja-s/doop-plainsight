@@ -249,8 +249,10 @@ function AppLevel({ model }: { model: ReviewModel }) {
                 className="flex w-full items-center gap-3 rounded-[6px] border border-ps-border bg-ps-surface px-4 py-3 text-start hover:border-ps-border-strong focus-visible:outline-2 focus-visible:outline-ps-focus"
               >
                 <span className="min-w-0 flex-1 text-[14px] font-medium wrap-break-word">{g.title}</span>
-                <Flags count={g.tests.filter((t) => t.status === 'flagged').length} />
-                <Count accepted={g.accepted} total={g.tests.length} />
+                <span className="flex shrink-0 items-center gap-1">
+                  <Flags count={g.tests.filter((t) => t.status === 'flagged').length} />
+                  <Count accepted={g.accepted} total={g.tests.length} />
+                </span>
               </button>
             </div>
           )
@@ -300,15 +302,18 @@ function Tally({ tests }: { tests: ReviewTest[] }) {
   )
 }
 
-/** A group's flagged tests, beside its count, when it has any. */
+/** A group's flagged tests, beside its count, when it has any: a red dot and the number, so the row's
+ *  title keeps its width (the word is read out and on hover). */
 function Flags({ count }: { count: number }) {
   if (!count) return null
   return (
     <span
-      className="shrink-0 rounded-[4px] bg-ps-flagged-soft px-2 py-0.5 text-[12px] font-medium text-ps-flagged tabular-nums"
+      className="flex shrink-0 items-center gap-1 rounded-[4px] bg-ps-flagged-soft px-1.5 py-0.5 text-[12px] font-medium text-ps-flagged tabular-nums"
       aria-label={`${count} flagged`}
+      title={`${count} flagged`}
     >
-      {count} flagged
+      <span aria-hidden className="size-1.5 rounded-full bg-ps-flagged" />
+      {count}
     </span>
   )
 }
