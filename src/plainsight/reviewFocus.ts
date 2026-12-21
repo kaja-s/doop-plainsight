@@ -7,11 +7,11 @@ import { create } from 'zustand'
 import { useCamera, type Viewport } from '../lib/camera'
 import { stageViewportSize } from '../lib/framePlacement'
 import { frameHtmlReady } from '../lib/pages'
-import { MAX_ZOOM, MIN_ZOOM } from '../lib/layoutZoom'
+import { MAX_ZOOM } from '../lib/layoutZoom'
 import { useStore } from '../lib/store'
 import { fitBox } from '../lib/viewFit'
 import { buildReviewModel, type Box, type ReviewModel } from './reviewModel'
-import { REVIEW_FIT_MAX_ZOOM, reviewInsets } from './reviewLayout'
+import { REVIEW_FIT_MAX_ZOOM, REVIEW_MIN_ZOOM, reviewInsets } from './reviewLayout'
 
 export type ReviewFocus = { level: 'app' } | { level: 'group'; groupId: string } | { level: 'test'; testId: string }
 
@@ -58,7 +58,7 @@ export function zoomBy(direction: 1 | -1) {
   // a level's glide lands first
   if (performance.now() < flyingUntil) return
   const from = useCamera.getState().viewport
-  const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, (zooming?.zoom ?? from.zoom) * ZOOM_STEP ** direction))
+  const zoom = Math.min(MAX_ZOOM, Math.max(REVIEW_MIN_ZOOM, (zooming?.zoom ?? from.zoom) * ZOOM_STEP ** direction))
   if (zooming) cancelAnimationFrame(zooming.raf)
   zooming = null
   const stage = stageViewportSize()
@@ -87,7 +87,7 @@ export function zoomBy(direction: 1 | -1) {
 
 /** whether the camera is at doop's zoom limit in that direction (the button turns off) */
 export function atZoomLimit(zoom: number, direction: 1 | -1) {
-  return direction === 1 ? zoom >= MAX_ZOOM : zoom <= MIN_ZOOM
+  return direction === 1 ? zoom >= MAX_ZOOM : zoom <= REVIEW_MIN_ZOOM
 }
 
 function setFocus(focus: ReviewFocus) {
@@ -139,7 +139,7 @@ export function clickAt(model: ReviewModel, at: { x: number; y: number }) {
 
 /** the camera that fits a box into the part of the stage the sidebar leaves: where a glide to it
  *  lands (Stage fits a box with the same insets and cap) */
-const FIT_LIMITS = { min: MIN_ZOOM, max: REVIEW_FIT_MAX_ZOOM }
+const FIT_LIMITS = { min: REVIEW_MIN_ZOOM, max: REVIEW_FIT_MAX_ZOOM }
 
 function reviewFit(box: Box): Viewport {
   return fitBox(box, stageViewportSize(), reviewInsets(), FIT_LIMITS)

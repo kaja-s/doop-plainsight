@@ -4,7 +4,7 @@ import { ReviewBlocks, ReviewMarks } from '../plainsight/ReviewCanvas'
 import { useReviewView } from '../plainsight/reviewModel'
 import { ReviewDots } from '../plainsight/ReviewDots'
 import { enterReview } from '../plainsight/reviewFocus'
-import { REVIEW_FIT_MAX_ZOOM } from '../plainsight/reviewLayout'
+import { REVIEW_FIT_MAX_ZOOM, REVIEW_MIN_ZOOM } from '../plainsight/reviewLayout'
 import { useCamera, type Viewport } from '../lib/camera'
 import { CanvasViews } from '../lib/canvasViews'
 import { editorViews } from '../lib/editorSession'
@@ -319,7 +319,8 @@ export function Stage({
   const { panning, marquee, composeAt, dismissCompose, onPointerDown, toWorld } = useStageGestures(
     ref,
     insetsRef,
-    MIN_ZOOM,
+    /* plainsight review mode zooms further out, so a big map fits (REVIEW_MIN_ZOOM) */
+    review ? REVIEW_MIN_ZOOM : MIN_ZOOM,
   )
   /* where the background menu opened, so Paste drops the frame there */
   const bgAt = useRef({ x: 0, y: 0 })
@@ -828,7 +829,8 @@ export function Stage({
            zoom tracks the finger spread 1:1 like Figma; per-event clamping
            (below) keeps discrete mouse-wheel notches from over-jumping */
         const factor = Math.exp(-zoomDelta * 0.01)
-        const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * factor))
+        const floor = reviewActive(useStore.getState()) ? REVIEW_MIN_ZOOM : MIN_ZOOM
+        const next = Math.min(MAX_ZOOM, Math.max(floor, zoom * factor))
         const scale = next / zoom
         x = pivotX - (pivotX - x) * scale
         y = pivotY - (pivotY - y) * scale

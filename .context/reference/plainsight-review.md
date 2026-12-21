@@ -121,8 +121,10 @@ Two layouts, switched under Grid | Map beside the zoom buttons (`ReviewZoom`, ke
 
 - Grid: the frames where push_doop put them.
 - Map (`reviewMap.ts`): the app in the middle, each area round it as a panel in its tint, a thin line (1px on
-  screen, the area's ink at half strength) from the app's card to each panel. An area's groups stack in its
-  panel, each a near-white box with the area's edge, its tests on it in rows. Areas are placed as a sunflower
+  screen, the area's ink at half strength) from the app's card to each panel. An area's groups sit in its
+  panel in rows, each a near-white box with the area's edge, its tests on it in rows; both are packed
+  about half as wide again as tall, a laptop screen's shape. Review mode zooms out to 0.02 (doop's own
+  floor is 0.08), so a big map fits. Areas are placed as a sunflower
   (the first closest to the app, each 137.5° on from the last), then pushed apart until none overlap. The
   app's card is sized to the map, so it reads like an area from the overview, not bigger. From the overview
   every test shows on its group, and each area's name is on a tag above its panel (screen px; where two tags

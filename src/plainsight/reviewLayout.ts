@@ -62,6 +62,8 @@ export function useReviewInsets(): StageInsets {
  *  (Stage's fly-to a box), the first overview and the level a camera reads as all fit with it, so a
  *  camera that lands on a level always reads as that level. */
 export const REVIEW_FIT_MAX_ZOOM = 1
+/** how far out review mode zooms: under doop's own floor (0.08), so a big map fits on screen */
+export const REVIEW_MIN_ZOOM = 0.02
 
 /** what floats over the canvas (the name tab, the zoom buttons): a white box, a hairline and a soft drop */
 export const FLOATING =

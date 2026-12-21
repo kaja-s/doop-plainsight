@@ -38,7 +38,7 @@ export function setReviewLayout(layout: ReviewLayout) {
 export const groupHead = (width: number) => Math.max(120, width * 0.06)
 
 /* sizes in world px, the same scale as the test frames (a laptop screen at half size is 720 wide) */
-const GROUP = { pad: 32, gap: 32, rowMin: 2400 }
+const GROUP = { pad: 32, gap: 32 }
 const AREA = { head: 150, pad: 48, gap: 48 }
 /** the app's card is sized to the map, so it reads like an area from the overview, not bigger */
 const HUB = { min: 1500, ofStep: 0.9, aspect: 0.5 }
@@ -60,27 +60,42 @@ export interface MapPlan {
 
 const centre = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 })
 
-/** A group's tests in rows, in their order, each row as wide as the widest test or 2400px. */
-function groupLayout(tests: { frameId: string; box: Box }[]) {
-  const row = Math.max(GROUP.rowMin, ...tests.map((t) => t.box.width))
-  const at = new Map<string, { x: number; y: number }>()
+/** how much wider than tall a group or an area is packed: a laptop screen's shape, about */
+const ASPECT = 1.5
+
+/** Boxes in rows, in their order, each row about as wide as makes the whole ASPECT times as wide
+ *  as tall (never narrower than the widest box): where each goes, and the size of the lot. */
+function shelves(sizes: { w: number; h: number }[], gap: number) {
+  const area = sizes.reduce((n, b) => n + (b.w + gap) * (b.h + gap), 0)
+  const row = Math.max(...sizes.map((b) => b.w), Math.sqrt(area * ASPECT))
+  const at: { x: number; y: number }[] = []
   let x = 0
   let y = 0
   let rowH = 0
   let width = 0
-  for (const t of tests) {
-    if (x > 0 && x + t.box.width > row) {
-      y += rowH + GROUP.gap
+  for (const b of sizes) {
+    if (x > 0 && x + b.w > row) {
+      y += rowH + gap
       x = 0
       rowH = 0
     }
-    at.set(t.frameId, { x, y })
-    x += t.box.width + GROUP.gap
-    rowH = Math.max(rowH, t.box.height)
-    width = Math.max(width, x - GROUP.gap)
+    at.push({ x, y })
+    x += b.w + gap
+    rowH = Math.max(rowH, b.h)
+    width = Math.max(width, x - gap)
   }
-  const head = groupHead(width)
-  return { at, head, width: width + 2 * GROUP.pad, height: head + y + rowH + GROUP.pad }
+  return { at, width, height: y + rowH }
+}
+
+/** A group's tests in rows, in their order, under a band for the group's title. */
+function groupLayout(tests: { frameId: string; box: Box }[]) {
+  const packed = shelves(
+    tests.map((t) => ({ w: t.box.width, h: t.box.height })),
+    GROUP.gap,
+  )
+  const at = new Map(tests.map((t, i) => [t.frameId, packed.at[i]!]))
+  const head = groupHead(packed.width)
+  return { at, head, width: packed.width + 2 * GROUP.pad, height: head + packed.height + GROUP.pad }
 }
 
 /** pushes boxes apart (never the fixed one) until none overlap, each staying near where it was */
@@ -157,20 +172,18 @@ export function planMap(model: ReviewModel): MapPlan {
     else areas.push({ title: g.areaTitle, cluster: g.cluster, groups: [g] })
   }
 
-  /* each area's panel: its groups one under another */
+  /* each area's panel: its groups in rows under the area's own band */
   const panels = areas.map((a) => {
-    const groups = a.groups.map((g) => ({
-      group: g,
-      layout: groupLayout(g.tests),
-    }))
-    const inner = Math.max(...groups.map((g) => g.layout.width))
-    const height =
-      AREA.head + groups.reduce((n, g) => n + g.layout.height, 0) + AREA.gap * (groups.length - 1) + AREA.pad
+    const groups = a.groups.map((g) => ({ group: g, layout: groupLayout(g.tests) }))
+    const packed = shelves(
+      groups.map((g) => ({ w: g.layout.width, h: g.layout.height })),
+      AREA.gap,
+    )
     return {
       area: a,
-      groups,
-      w: inner + 2 * AREA.pad,
-      h: height,
+      groups: groups.map((g, i) => ({ ...g, at: packed.at[i]! })),
+      w: packed.width + 2 * AREA.pad,
+      h: AREA.head + packed.height + AREA.pad,
       cx: 0,
       cy: 0,
     }
@@ -196,26 +209,19 @@ export function planMap(model: ReviewModel): MapPlan {
   for (const p of panels) {
     const left = p.cx - p.w / 2
     const top = p.cy - p.h / 2
-    let y = top + AREA.head
-    for (const { group, layout } of p.groups) {
-      const gx = left + AREA.pad
-      if (group.frameId)
-        frames.set(group.frameId, {
-          x: gx,
-          y,
-          width: layout.width,
-          height: layout.height,
-        })
+    for (const { group, layout, at: g } of p.groups) {
+      const gx = left + AREA.pad + g.x
+      const gy = top + AREA.head + g.y
+      if (group.frameId) frames.set(group.frameId, { x: gx, y: gy, width: layout.width, height: layout.height })
       for (const t of group.tests) {
         const at = layout.at.get(t.frameId)!
         frames.set(t.frameId, {
           x: gx + GROUP.pad + at.x,
-          y: y + layout.head + at.y,
+          y: gy + layout.head + at.y,
           width: t.box.width,
           height: t.box.height,
         })
       }
-      y += layout.height + AREA.gap
     }
     const tests = p.area.groups.flatMap((g) => g.tests)
     out.push({
