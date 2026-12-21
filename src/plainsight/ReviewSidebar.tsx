@@ -142,7 +142,7 @@ export function ReviewSidebar() {
       ref={aside}
       aria-label="Review"
       data-review-sidebar
-      className="absolute inset-y-0 right-0 z-40 flex max-w-full flex-col border-l border-ps-border bg-ps-page text-ps-text"
+      className="absolute inset-y-0 right-0 z-40 flex max-w-full flex-col border-l border-ps-border bg-ps-page shadow-[-1px_0_2px_rgba(0,0,0,0.04),-8px_0_24px_rgba(0,0,0,0.08)] text-ps-text"
       style={{ width }}
     >
       <PanelEdge width={width} />
