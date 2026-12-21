@@ -127,8 +127,21 @@ export const inside = (b: Box, p: { x: number; y: number }) =>
 /** A click on the canvas at a world point. Into a group from the app; into a test row of the
  *  group in focus; into another group from anywhere; and one level up on empty canvas or outside
  *  the test in focus. */
-export function clickAt(model: ReviewModel, at: { x: number; y: number }) {
+export function goArea(box: Box) {
+  setFocus({ level: 'app' })
+  flyTo(box)
+}
+
+export function clickAt(
+  model: ReviewModel,
+  at: { x: number; y: number },
+  areas: readonly { title: string; box: Box }[] = [],
+) {
   const { level, group, test } = focusedParts(model, useReviewFocus.getState().focus)
+  /* the map, from the overview: the first click on an area goes to the area */
+  const hitArea = level === 'app' ? areas.find((a) => inside(a.box, at)) : undefined
+  /* already there (the camera at least 80% of the way to the area's fit): on to the group clicked */
+  if (hitArea && useCamera.getState().viewport.zoom < 0.8 * reviewFit(hitArea.box).zoom) return goArea(hitArea.box)
   const hitGroup = model.groups.find((g) => inside(g.box, at))
   if (!hitGroup) return goUp(model)
   if (level === 'app' || hitGroup.id !== group?.id) return goGroup(model, hitGroup.id)

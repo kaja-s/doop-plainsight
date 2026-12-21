@@ -26,7 +26,7 @@ import {
   useReviewFocus,
   useReviewReady,
 } from './reviewFocus'
-import { useReviewModel, type ReviewGroup, type ReviewModel, type ReviewTest } from './reviewModel'
+import { useReviewModel, useReviewView, type ReviewGroup, type ReviewModel, type ReviewTest } from './reviewModel'
 import { REVIEW_PANEL_MIN, REVIEW_PANEL_W, panelMax, setPanelWidth, useReviewPanel } from './reviewLayout'
 import { changedLines, responseOf, statesOf, withoutScripts } from './reviewStates'
 import { CodeSnippet } from './CodeSnippet'
@@ -71,10 +71,12 @@ const levelHeading = 'text-[20px] leading-7 font-semibold text-balance wrap-brea
 
 /** A click on the canvas moves the level (clickAt), and Esc goes one level up. */
 function useCanvasClicks(model: ReviewModel | null) {
+  /* the map's areas: a click on one from the overview goes to it */
+  const areas = useReviewView()?.plan?.areas
   useEffect(() => {
     if (!model) return
     const review = model
-    const offClick = onReviewClick((at) => clickAt(review, at))
+    const offClick = onReviewClick((at) => clickAt(review, at, areas))
     function onKey(e: KeyboardEvent) {
       if (e.key !== 'Escape' || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
       const target = e.target as HTMLElement | null
@@ -87,7 +89,7 @@ function useCanvasClicks(model: ReviewModel | null) {
       offClick()
       window.removeEventListener('keydown', onKey)
     }
-  }, [model])
+  }, [model, areas])
 }
 
 /** The keyboard was in the sidebar and what held it went away (a button a save turned off, then

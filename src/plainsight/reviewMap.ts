@@ -35,11 +35,12 @@ export function setReviewLayout(layout: ReviewLayout) {
 
 /** the band over a group's tests that its title sits in, world px: it grows with the group, so the
  *  title (screen px, on ReviewMarks' card) has room over the tests at the zoom that fits the group */
-export const groupHead = (width: number) => Math.max(120, width * 0.06)
+export const groupHead = (width: number) => Math.max(104, width * 0.04)
 
 /* sizes in world px, the same scale as the test frames (a laptop screen at half size is 720 wide) */
 const GROUP = { pad: 32, gap: 32 }
-const AREA = { head: 150, pad: 48, gap: 48 }
+/* an area's name is on its tag, outside the panel, so the panel keeps no band for it */
+const AREA = { head: 48, pad: 48, gap: 48 }
 /** the app's card is sized to the map, so it reads like an area from the overview, not bigger */
 const HUB = { min: 1500, ofStep: 1.6, aspect: 0.5 }
 

@@ -131,7 +131,8 @@ Two layouts, switched under Grid | Map beside the zoom buttons (`ReviewZoom`, ke
   (the first closest to the app, each 137.5° on from the last), then pushed apart until none overlap. The
   app's card is sized to the map, so it reads like an area from the overview, not bigger. From the overview
   every test shows on its group, and each area's name is on a tag above its panel (screen px; where two tags
-  would overlap, the bigger area's stays).
+  would overlap, the bigger area's stays). A click on an area, its panel or its tag, flies to the
+  whole area (`goArea`, the level stays the app's); once the camera is there, a click on a group opens it.
 
 Nothing moves a frame for good. `reviewView` works the map out from the frames as they are, and FrameStack and
 the review model read the placed copies while review mode is on; every frame is inert there, so nothing can

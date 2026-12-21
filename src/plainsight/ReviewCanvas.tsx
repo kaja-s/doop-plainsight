@@ -12,7 +12,7 @@ import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { useEffect, type CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
-import { focusedParts, useReviewFocus, useReviewReady } from './reviewFocus'
+import { focusedParts, goArea, useReviewFocus, useReviewReady } from './reviewFocus'
 import { clusterColors } from './reviewClusters'
 import { useReviewView, type Box, type ReviewModel, type ReviewTest } from './reviewModel'
 import { centre, edgeToward, type MapPlan } from './reviewMap'
@@ -453,9 +453,12 @@ function AreaTags({ model, plan }: { model: ReviewModel; plan: MapPlan }) {
       {kept.map(({ area: a }) => {
         const tint = clusterColors(a.cluster)
         return (
-          <div
+          <button
+            type="button"
             key={a.title + a.box.x}
-            className="pointer-events-none absolute flex h-6 max-w-72 items-center gap-1.5 rounded-[5px] border border-solid bg-ps-surface px-2 text-[13px] leading-5 font-semibold whitespace-nowrap text-ps-text shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
+            aria-label={`${a.title}: ${a.accepted} of ${a.tests} accepted`}
+            onClick={() => goArea(a.box)}
+            className="pointer-events-auto absolute flex h-6 max-w-72 cursor-pointer items-center gap-1.5 rounded-[5px] border border-solid bg-ps-surface px-2 text-[13px] leading-5 font-semibold whitespace-nowrap text-ps-text shadow-[0_1px_2px_rgba(0,0,0,0.08)] transition-[background-color,scale] duration-[120ms] before:absolute before:inset-x-0 before:-inset-y-2 hover:bg-ps-soft active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-ps-focus"
             style={{
               left: `calc(var(--vx, 0px) + ${a.box.x}px * var(--zoom, 1))`,
               top: `calc(var(--vy, 0px) + ${a.box.y}px * var(--zoom, 1) - ${TAG_H + TAG_GAP}px)`,
@@ -467,7 +470,7 @@ function AreaTags({ model, plan }: { model: ReviewModel; plan: MapPlan }) {
             <span className="shrink-0 font-medium text-ps-secondary tabular-nums">
               {a.accepted}/{a.tests}
             </span>
-          </div>
+          </button>
         )
       })}
     </>
