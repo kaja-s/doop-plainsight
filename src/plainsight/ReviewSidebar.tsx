@@ -71,8 +71,9 @@ const levelHeading = 'text-[20px] leading-7 font-semibold text-balance wrap-brea
 
 /** A click on the canvas moves the level (clickAt), and Esc goes one level up. */
 function useCanvasClicks(model: ReviewModel | null) {
-  /* the areas: a click on one from the overview goes to it */
-  const areas = useReviewView()?.areas
+  /* the areas, and on the map the app's card: a click on one from the overview goes to it */
+  const view = useReviewView()
+  const areas = useMemo(() => (view?.plan ? [...view.areas, { title: '', box: view.plan.hub }] : view?.areas), [view])
   useEffect(() => {
     if (!model) return
     const review = model
@@ -373,12 +374,17 @@ function GroupLevel({ model, group }: { model: ReviewModel; group: ReviewGroup }
   )
 }
 
+/** how long a flag just saved stays on screen before the next test */
+const FLAG_READ_MS = 1800
+
 function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
   const index = model.tests.findIndex((t) => t.testId === test.testId)
   const previous = model.tests[index - 1]
   const next = model.tests[index + 1]
   const [flagging, setFlagging] = useState(false)
   const [note, setNote] = useState('')
+  /* a flag just saved: the reviewer reads it back here before the sidebar moves on to the next test */
+  const [movingOn, setMovingOn] = useState(false)
   /* a save of this test on its way, from here or from before the reviewer went away and came back */
   const busy = useSaving((s) => !!s.frames[test.frameId])
   const [error, setError] = useSaveError(test.status)
@@ -406,7 +412,14 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
     setError(failed)
     if (failed || !current()) return
     setFlagging(false)
-    if (next && to.to !== 'to-review') moveFromSidebar('heading', () => goTest(model, next.testId))
+    if (next && to.to === 'flagged') {
+      /* the flag shows as written first (its note, below), then the next test */
+      setMovingOn(true)
+      heading.current?.focus()
+      await new Promise((done) => setTimeout(done, FLAG_READ_MS))
+      setMovingOn(false)
+      if (current()) moveFromSidebar('heading', () => goTest(model, next.testId))
+    } else if (next && to.to !== 'to-review') moveFromSidebar('heading', () => goTest(model, next.testId))
     else heading.current?.focus()
   }
 
@@ -457,6 +470,10 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
       {test.status === 'flagged' && test.approval?.note && (
         <Note label={flagLabel(test.approval, userId)} text={test.approval.note} />
       )}
+      {/* read out, and shown, while the flag just saved waits before the next test */}
+      <p role="status" className="mt-2 text-[13px] text-ps-secondary empty:hidden">
+        {movingOn ? 'Flagged. Moving to the next test…' : ''}
+      </p>
       {test.status === 'to-review' && test.approval?.reopened && test.approval.note && (
         <Note label={`${flagLabel(test.approval, userId)}, before this test changed`} text={test.approval.note} />
       )}

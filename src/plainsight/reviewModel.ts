@@ -232,14 +232,12 @@ const bareFrames = new WeakMap<Frame, Frame>()
 function bare(f: Frame): Frame {
   if (frameMeta(f)?.level !== 'test') return f
   let out = bareFrames.get(f)
-  if (!out)
-    bareFrames.set(
-      f,
-      (out = {
-        ...f,
-        html: f.html.includes('</head>') ? f.html.replace('</head>', BARE + '</head>') : BARE + f.html,
-      }),
-    )
+  if (!out) {
+    /* frames pushed before push_doop said "Acceptance test" (the ***plain name) read the same */
+    const html = f.html.replace('<span class="tag">Unexpected use</span>', '<span class="tag">Acceptance test</span>')
+    out = { ...f, html: html.includes('</head>') ? html.replace('</head>', BARE + '</head>') : BARE + html }
+    bareFrames.set(f, out)
+  }
   return out
 }
 

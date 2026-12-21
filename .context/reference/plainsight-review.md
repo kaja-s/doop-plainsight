@@ -132,7 +132,7 @@ Two layouts, switched under Grid | Map beside the zoom buttons (`ReviewZoom`, ke
   app's card is sized to the map, so it reads like an area from the overview, not bigger. From the overview
   every test shows on its group, and each area's name is on a tag above its panel (screen px; where two tags
   would overlap, the bigger area's stays; the grid shows the same tags over each area's groups). A click on an area, its panel or its tag, flies to the
-  whole area (`goArea`, the level stays the app's); once the camera is there, a click on a group opens it.
+  whole area (`goArea`, the level stays the app's); once the camera is there, a click on a group opens it. The app's card in the middle zooms in the same way.
 
 Nothing moves a frame for good. `reviewView` works the map out from the frames as they are, and FrameStack and
 the review model read the placed copies while review mode is on; every frame is inert there, so nothing can
@@ -162,6 +162,11 @@ light whatever doop's theme is: `CanvasPage` pins the light theme while a review
 `src/lib/theme.ts`), and lets go when it closes.
 
 ## Statuses and notes
+
+A flag, once submitted, stays on its test for 1.8 s, its note shown and "Flagged. Moving to the next test…"
+read out, before the sidebar moves on; Accept moves on at once. A test from a ***plain file's
+`***acceptance tests***` carries an "Acceptance test" tag (frames pushed earlier said "Unexpected use";
+review mode shows them with the new name).
 
 The overview and each group show a tally at the top of the sidebar: how many tests are to review, accepted
 and flagged. In the overview, a group with flagged tests shows how many beside its count.
