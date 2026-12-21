@@ -1,6 +1,8 @@
-/* plainsight review mode's one sidebar, down the right edge: the breadcrumb on top (the levels above
-   the one in focus; the progress is on the name tab, ReviewTopBar), then what the level in focus
-   needs (the app, a group, a test) under a heading that names it.
+/* plainsight review mode's one sidebar, down the right edge: what the level in focus needs (the app, a
+   group, a test) under a heading that names it (the breadcrumb and the progress are on the name tab,
+   ReviewTopBar). As Dia's, the sidebar is the window's own tinted chrome, flush to the edge, and the
+   canvas is the one raised card inset in it (ReviewChrome); rows are quiet text on the chrome, the one
+   you're on a white pill, and a test's detail its own white card.
    Clicking in it moves the canvas; moving the canvas moves it (reviewFocus.ts). */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeftIcon, ArrowRightIcon, MinusIcon, PlusIcon } from '@/components/ui/icons'
@@ -35,7 +37,7 @@ import {
   type ReviewModel,
   type ReviewTest,
 } from './reviewModel'
-import { FLOATING, REVIEW_PANEL_MIN, REVIEW_PANEL_W, panelMax, setPanelWidth, useReviewPanel } from './reviewLayout'
+import { CHROME, REVIEW_PANEL_MIN, REVIEW_PANEL_W, panelMax, setPanelWidth, useReviewPanel } from './reviewLayout'
 import { changedLines, responseOf, statesOf, withoutScripts } from './reviewStates'
 import { CodeSnippet } from './CodeSnippet'
 import { SpecText, testSource } from './reviewText'
@@ -75,7 +77,7 @@ function useLevelHeading() {
 }
 
 /* a heading takes the keyboard only from the sidebar's moves, so it shows no ring */
-const levelHeading = 'text-[20px] leading-7 font-semibold text-balance wrap-break-word outline-none'
+const levelHeading = 'text-[18px] leading-6 font-semibold text-balance wrap-break-word outline-none'
 
 /** A click on the canvas moves the level (clickAt), and Esc goes one level up. */
 function useCanvasClicks(model: ReviewModel | null) {
@@ -146,28 +148,42 @@ export function ReviewSidebar() {
   if (!review) return null
   const { group, test } = focusedParts(review, focus)
   return (
-    <aside
-      ref={aside}
-      aria-label="Review"
-      data-review-sidebar
-      className={cn(
-        'absolute inset-y-2 right-3 z-40 flex max-w-[calc(100%-24px)] flex-col rounded-[12px] text-ps-text',
-        FLOATING,
-      )}
-      style={{ width }}
-    >
-      <PanelEdge width={width} />
-      {/* long words wrap where they show; the body never scrolls sideways */}
-      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain rounded-[11px] px-5 pt-5 pb-8">
-        {test ? (
-          <TestLevel key={test.testId} model={review} test={test} />
-        ) : group ? (
-          <GroupLevel key={group.id} model={review} group={group} />
-        ) : (
-          <AppLevel model={review} />
-        )}
-      </div>
-    </aside>
+    <>
+      <ReviewChrome width={width} />
+      <aside
+        ref={aside}
+        aria-label="Review"
+        data-review-sidebar
+        className="absolute inset-y-0 right-0 z-40 flex max-w-[calc(100%-24px)] flex-col text-ps-text"
+        style={{ width }}
+      >
+        <PanelEdge width={width} />
+        {/* long words wrap where they show; the body never scrolls sideways */}
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain ps-2 pe-3 pt-4 pb-8">
+          {test ? (
+            <TestLevel key={test.testId} model={review} test={test} />
+          ) : group ? (
+            <GroupLevel key={group.id} model={review} group={group} />
+          ) : (
+            <AppLevel model={review} />
+          )}
+        </div>
+      </aside>
+    </>
+  )
+}
+
+/** The window round the canvas, in the chrome's tint: everything but a rounded card CHROME px in from
+ *  the window's top, bottom and left edges and running to the sidebar. Drawn over the stage, as one
+ *  wide shadow of the card's hole, and never in the pointer's way. */
+function ReviewChrome({ width }: { width: number }) {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
+      <div
+        className="absolute rounded-[12px] shadow-[0_0_0_1px_rgba(16,24,40,0.08),0_0_0_100vmax_var(--color-ps-chrome)]"
+        style={{ top: CHROME, bottom: CHROME, left: CHROME, right: width }}
+      />
+    </div>
   )
 }
 
@@ -200,6 +216,27 @@ const tertiary = cn(
   button,
   'min-h-8 gap-1.5 px-3 text-[13px] text-ps-secondary transition-[background-color,color] duration-[120ms] enabled:hover:bg-ps-soft enabled:hover:text-ps-text',
 )
+/* a row on the chrome: quiet text, a soft white under the pointer, a white pill for the one you're on */
+const row =
+  'flex min-h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-start text-[14px] transition-[background-color,box-shadow] duration-[120ms] hover:bg-ps-chrome-hover focus-visible:outline-2 focus-visible:outline-ps-focus'
+const current = 'bg-ps-surface shadow-[0_1px_2px_rgba(16,24,40,0.06),0_1px_3px_rgba(16,24,40,0.08)] hover:bg-ps-surface'
+/* the column's text sits in line with the rows' text */
+const inset = 'px-2.5'
+
+/** "‹ All tests" over a group, "‹ the group" over a test: one level up, as Esc */
+function Back({ model, label }: { model: ReviewModel; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={() => moveFromSidebar('heading', () => goUp(model))}
+      className="relative flex h-8 max-w-full items-center gap-1.5 rounded-[8px] px-2 text-[13px] text-ps-secondary transition-[background-color,color] duration-[120ms] before:absolute before:inset-x-0 before:-inset-y-1 hover:bg-ps-chrome-hover hover:text-ps-text focus-visible:outline-2 focus-visible:outline-ps-focus"
+    >
+      <ArrowLeftIcon size={14} aria-hidden className="shrink-0" />
+      <span className="min-w-0 truncate">{label}</span>
+    </button>
+  )
+}
+
 /** the arrows beside Previous and Next, at doop's own hairline stroke */
 const ARROW = { size: 14 } as const
 
@@ -209,14 +246,16 @@ function AppLevel({ model }: { model: ReviewModel }) {
   const areas = useReviewView()?.areas ?? []
   return (
     <div>
-      <h2 ref={heading} tabIndex={-1} className={levelHeading}>
-        {model.title}
-      </h2>
-      {model.description && (
-        <p className="mt-1.5 text-[14px] leading-[21px] text-pretty text-ps-body">{model.description}</p>
-      )}
+      <div className={inset}>
+        <h2 ref={heading} tabIndex={-1} className={levelHeading}>
+          {model.title}
+        </h2>
+        {model.description && (
+          <p className="mt-1 text-[14px] leading-[21px] text-pretty text-ps-body">{model.description}</p>
+        )}
+      </div>
       <Tally tests={model.tests} />
-      <div className="mt-5 grid gap-2">
+      <div className="mt-2">
         {model.groups.map((g, i) => {
           /* the area's title above its first group */
           const heading = g.areaTitle && g.areaTitle !== model.groups[i - 1]?.areaTitle ? g.areaTitle : ''
@@ -224,20 +263,17 @@ function AppLevel({ model }: { model: ReviewModel }) {
           return (
             <div key={g.id}>
               {heading && (
-                <h3 className="mt-2 mb-1 first:mt-0">
+                <h3 className="mt-4 mb-0.5">
                   <button
                     type="button"
                     disabled={!area}
                     onClick={() => area && goArea(area.box)}
-                    className="-mx-1.5 flex h-8 max-w-full items-center gap-2 rounded-[4px] px-1.5 text-start text-[12px] font-semibold tracking-[0.02em] text-ps-secondary uppercase transition-[background-color,color,scale] duration-[120ms] enabled:hover:bg-ps-soft enabled:hover:text-ps-text enabled:active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-ps-focus"
+                    className="flex h-7 max-w-full items-center gap-2 rounded-[6px] px-2.5 text-start text-[12.5px] font-medium text-ps-secondary transition-[background-color,color] duration-[120ms] enabled:hover:bg-ps-chrome-hover enabled:hover:text-ps-text focus-visible:outline-2 focus-visible:outline-ps-focus"
                   >
                     <span
                       aria-hidden
-                      className="size-2.5 shrink-0 rounded-[3px] border"
-                      style={{
-                        backgroundColor: clusterColors(g.cluster).selected,
-                        borderColor: clusterColors(g.cluster).edge,
-                      }}
+                      className="size-[7px] shrink-0 rounded-full"
+                      style={{ backgroundColor: clusterColors(g.cluster).edge }}
                     />
                     <span className="min-w-0 truncate">{heading}</span>
                   </button>
@@ -246,9 +282,14 @@ function AppLevel({ model }: { model: ReviewModel }) {
               <button
                 type="button"
                 onClick={() => moveFromSidebar('heading', () => goGroup(model, g.id))}
-                className="flex w-full items-center gap-3 rounded-[6px] border border-ps-border bg-ps-surface px-4 py-3 text-start hover:border-ps-border-strong focus-visible:outline-2 focus-visible:outline-ps-focus"
+                className={row}
               >
-                <span className="min-w-0 flex-1 text-[14px] font-medium wrap-break-word">{g.title}</span>
+                <span
+                  aria-hidden
+                  className="size-4 shrink-0 rounded-[4px] border border-black/[0.08]"
+                  style={{ backgroundColor: clusterColors(g.cluster).selected }}
+                />
+                <span className="min-w-0 flex-1 wrap-break-word">{g.title}</span>
                 <Count
                   accepted={g.accepted}
                   total={g.tests.length}
@@ -263,28 +304,22 @@ function AppLevel({ model }: { model: ReviewModel }) {
   )
 }
 
-/** A group's count, accepted of all; with flagged tests, one pill in two parts: a red flag and how many
- *  are flagged, then the count. One shape for both, so a row's end stays narrow and lines up. */
+/** A group's count on its row, quiet: a red dot and how many are flagged, if any, then accepted of all
+ *  (in the accepted green once all are). */
 function Count({ accepted, total, flagged = 0 }: { accepted: number; total: number; flagged?: number }) {
   const done = total > 0 && accepted === total
   return (
     <span
-      className="flex h-[22px] shrink-0 overflow-hidden rounded-[4px] text-[12px] leading-[22px] font-medium tabular-nums"
+      className="flex shrink-0 items-center gap-2.5 text-[12px] tabular-nums"
       aria-label={`${flagged ? `${flagged} flagged, ` : ''}${accepted} of ${total} accepted`}
     >
       {flagged > 0 && (
-        <span aria-hidden className="flex items-center gap-1 bg-ps-flagged-soft ps-1.5 pe-1.5 text-ps-flagged">
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M5 3.5c3-1.4 5.5-1.4 8 0s5 1.4 7 .4v10.6c-2 1-4.5 1-7-.4s-5-1.4-8 0z" />
-            <path d="M5 2v20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-          </svg>
+        <span aria-hidden className="flex items-center gap-1 font-medium text-ps-flagged">
+          <span className="size-1.5 rounded-full bg-ps-flagged" />
           {flagged}
         </span>
       )}
-      <span
-        aria-hidden
-        className={cn('px-2', done ? 'bg-ps-accepted-soft text-ps-accepted-ink' : 'bg-ps-block text-ps-secondary')}
-      >
+      <span aria-hidden className={done ? 'font-medium text-ps-accepted-ink' : 'text-ps-secondary'}>
         {accepted}/{total}
       </span>
     </span>
@@ -295,16 +330,16 @@ function Count({ accepted, total, flagged = 0 }: { accepted: number; total: numb
 function Tally({ tests }: { tests: ReviewTest[] }) {
   const count = (status: ReviewStatus) => tests.filter((t) => t.status === status).length
   return (
-    <dl className="mt-4 grid grid-cols-3 gap-2">
+    <dl className="mt-3 grid grid-cols-3 gap-1.5">
       {(['to-review', 'accepted', 'flagged'] as const).map((status) => (
-        <div key={status} className="rounded-[8px] border border-ps-border bg-ps-surface px-3 py-2.5">
+        <div key={status} className="rounded-[10px] bg-ps-chrome-hover px-2.5 py-2">
           <dt className="flex items-center gap-1.5 text-[12px] leading-4 text-ps-secondary">
             <StatusDot status={status} />
             {STATUS_LABEL[status]}
           </dt>
           <dd
             className={cn(
-              'mt-1 text-[20px] leading-7 font-semibold tabular-nums',
+              'mt-0.5 text-[18px] leading-6 font-semibold tabular-nums',
               status === 'flagged' && count(status) > 0 ? 'text-ps-flagged' : 'text-ps-text',
             )}
           >
@@ -349,14 +384,17 @@ function GroupLevel({ model, group }: { model: ReviewModel; group: ReviewGroup }
   }
   return (
     <div>
-      <h2 ref={heading} tabIndex={-1} className={levelHeading}>
-        {group.title}
-      </h2>
-      {group.description && (
-        <p className="mt-1.5 text-[14px] leading-[21px] text-pretty text-ps-body">{group.description}</p>
-      )}
+      <Back model={model} label="All tests" />
+      <div className={cn(inset, 'mt-1')}>
+        <h2 ref={heading} tabIndex={-1} className={levelHeading}>
+          {group.title}
+        </h2>
+        {group.description && (
+          <p className="mt-1 text-[14px] leading-[21px] text-pretty text-ps-body">{group.description}</p>
+        )}
+      </div>
       <Tally tests={group.tests} />
-      <div className="mt-4">
+      <div className={cn(inset, 'mt-4')}>
         {toReview.length > 0 ? (
           <button type="button" className={primary} disabled={busy} onClick={acceptAll}>
             Accept all {toReview.length}
@@ -379,22 +417,30 @@ function GroupLevel({ model, group }: { model: ReviewModel; group: ReviewGroup }
         )}
         {error && <p className="mt-2 text-[13px] text-ps-flagged">{error}</p>}
       </div>
-      <ul className="-mx-3.25 mt-5 grid gap-1.5">
+      <ul className="mt-4 grid gap-0.5">
         {group.tests.map((t) => (
           <li key={t.testId}>
-            <button
-              type="button"
-              onClick={() => moveFromSidebar('heading', () => goTest(model, t.testId))}
-              className="flex w-full items-center gap-3 rounded-[8px] border border-transparent px-3 py-2.5 text-start hover:border-ps-border hover:bg-ps-surface focus-visible:outline-2 focus-visible:outline-ps-focus"
-            >
-              <StatusDot status={t.status} />
-              <span className="min-w-0 flex-1 text-[14px] wrap-break-word">{t.title}</span>
-              <span className="text-[12px] text-ps-secondary">{STATUS_LABEL[t.status]}</span>
-            </button>
+            <TestRow model={model} test={t} />
           </li>
         ))}
       </ul>
     </div>
+  )
+}
+
+/** a test on the chrome: its status dot, its title, its status in words; the one open a white pill */
+function TestRow({ model, test, open }: { model: ReviewModel; test: ReviewTest; open?: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-current={open || undefined}
+      onClick={() => moveFromSidebar('heading', () => goTest(model, test.testId))}
+      className={cn(row, open && current)}
+    >
+      <StatusDot status={test.status} />
+      <span className="min-w-0 flex-1 wrap-break-word">{test.title}</span>
+      <span className="shrink-0 text-[12px] text-ps-secondary">{STATUS_LABEL[test.status]}</span>
+    </button>
   )
 }
 
@@ -463,188 +509,207 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
   const response = after ? responseOf(after.html) : null
   const before = states.length > 1 ? responseOf(states.at(-2)!.html) : null
   const source = testSource(test.testId)
+  /* the test's group, for the way back and the rows round it */
+  const group = model.groups.find((g) => g.tests.some((t) => t.testId === test.testId))
+  const at = group ? group.tests.findIndex((t) => t.testId === test.testId) : -1
+  const around = group ? group.tests.slice(Math.max(0, at - 1), at + 2) : []
   return (
     <div>
-      <div className="flex items-start gap-3">
-        <h2 ref={heading} tabIndex={-1} className={cn(levelHeading, 'min-w-0 flex-1')}>
-          {test.title}
-        </h2>
-        <StatusChip status={test.status} />
-      </div>
-      {response && (
-        <div className="mt-4">
-          <CodeSnippet
-            label="Expected response"
-            path={response.path}
-            text={response.text}
-            json={response.json}
-            changed={changedLines(before?.text, response.text)}
-          />
+      {group && <Back model={model} label={group.title} />}
+      {around.length > 1 && (
+        <ul className="mt-1 grid gap-0.5">
+          {around.map((t) => (
+            <li key={t.testId}>
+              <TestRow model={model} test={t} open={t.testId === test.testId} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <section
+        aria-label="The test"
+        className="mt-2 rounded-[12px] bg-ps-surface p-4 shadow-[0_1px_2px_rgba(16,24,40,0.06),0_1px_3px_rgba(16,24,40,0.08)]"
+      >
+        <div className="flex items-start gap-3">
+          <h2 ref={heading} tabIndex={-1} className={cn(levelHeading, 'min-w-0 flex-1')}>
+            {test.title}
+          </h2>
+          <StatusChip status={test.status} />
         </div>
-      )}
-      {after && !response && (
-        <figure className="mt-4">
-          <figcaption className="mb-1.5 text-[12px] font-semibold text-ps-secondary">Expected result</figcaption>
-          <StateThumbnail html={after.html} width={after.width} height={after.height} label="Expected result" />
-        </figure>
-      )}
-      {test.summary && (
-        <p className="mt-4 text-[14px] leading-[21px] text-pretty wrap-break-word text-ps-body">{test.summary}</p>
-      )}
-      {test.status === 'flagged' && test.approval?.note && (
-        <Note label={flagLabel(test.approval, userId)} text={test.approval.note} />
-      )}
-      {/* read out, and shown, while the flag just saved waits before the next test */}
-      <p role="status" className="mt-2 text-[13px] text-ps-secondary empty:hidden">
-        {movingOn ? 'Flagged. Moving to the next test…' : ''}
-      </p>
-      {test.status === 'to-review' && test.approval?.reopened && test.approval.note && (
-        <Note label={earlierFlagLabel(test.approval, userId)} text={test.approval.note} />
-      )}
-      {test.stale && (
-        <p className="mt-4 rounded-[8px] bg-ps-stale-soft px-3 py-2 text-[13px] text-ps-stale-ink">{STALE}</p>
-      )}
-
-      {flagging ? (
-        <form
-          className="mt-5"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (note.trim() && !busy) void move({ to: 'flagged', note })
-          }}
-        >
-          <label htmlFor="review-note" className="text-[13px] font-medium">
-            Review of the functionality
-          </label>
-          <textarea
-            id="review-note"
-            autoFocus
-            value={note}
-            maxLength={MAX_REVIEW_NOTE}
-            onChange={(e) => setNote(e.target.value)}
-            onKeyDown={(e) => {
-              /* Esc backs out of the note only, not a level up (useCanvasClicks skips a textarea) */
-              if (e.key === 'Escape') {
-                e.preventDefault()
-                cancelFlag()
-              } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                e.preventDefault()
-                e.currentTarget.form?.requestSubmit()
-              }
-            }}
-            aria-describedby="review-note-keys"
-            placeholder="Expected result, actual result"
-            rows={4}
-            className="mt-1.5 w-full resize-y rounded-[8px] border border-ps-control bg-ps-surface px-3 py-2 text-[14px] leading-5 outline-none focus:border-ps-focus"
-          />
-          <div className="mt-2 flex items-center gap-3">
-            <button type="submit" className={primary} disabled={busy || !note.trim()}>
-              Submit
-            </button>
-            <button type="button" className={tertiary} onClick={cancelFlag}>
-              Cancel
-            </button>
-            <span id="review-note-keys" className="ms-auto text-[12px] text-ps-secondary">
-              {MOD_KEY}Enter to submit
-            </span>
+        {response && (
+          <div className="mt-4">
+            <CodeSnippet
+              label="Expected response"
+              path={response.path}
+              text={response.text}
+              json={response.json}
+              changed={changedLines(before?.text, response.text)}
+            />
           </div>
-        </form>
-      ) : (
-        <div className="mt-5 flex gap-3">
-          <button
-            type="button"
-            className={cn(accept, 'flex-1')}
-            disabled={busy || test.status === 'accepted'}
-            onClick={() => void move({ to: 'accepted' })}
-          >
-            {test.status === 'accepted' ? 'Accepted' : 'Accept'}
-          </button>
-          <button
-            ref={flagButton}
-            type="button"
-            className={cn(flag, 'flex-1')}
-            disabled={busy}
-            onClick={() => {
-              setNote(test.status === 'flagged' ? (test.approval?.note ?? '') : '')
-              setFlagging(true)
+        )}
+        {after && !response && (
+          <figure className="mt-4">
+            <figcaption className="mb-1.5 text-[12px] font-semibold text-ps-secondary">Expected result</figcaption>
+            <StateThumbnail html={after.html} width={after.width} height={after.height} label="Expected result" />
+          </figure>
+        )}
+        {test.summary && (
+          <p className="mt-4 text-[14px] leading-[21px] text-pretty wrap-break-word text-ps-body">{test.summary}</p>
+        )}
+        {test.status === 'flagged' && test.approval?.note && (
+          <Note label={flagLabel(test.approval, userId)} text={test.approval.note} />
+        )}
+        {/* read out, and shown, while the flag just saved waits before the next test */}
+        <p role="status" className="mt-2 text-[13px] text-ps-secondary empty:hidden">
+          {movingOn ? 'Flagged. Moving to the next test…' : ''}
+        </p>
+        {test.status === 'to-review' && test.approval?.reopened && test.approval.note && (
+          <Note label={earlierFlagLabel(test.approval, userId)} text={test.approval.note} />
+        )}
+        {test.stale && (
+          <p className="mt-4 rounded-[8px] bg-ps-stale-soft px-3 py-2 text-[13px] text-ps-stale-ink">{STALE}</p>
+        )}
+
+        {flagging ? (
+          <form
+            className="mt-5"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (note.trim() && !busy) void move({ to: 'flagged', note })
             }}
           >
-            {test.status === 'flagged' ? 'Edit flag' : 'Flag'}
+            <label htmlFor="review-note" className="text-[13px] font-medium">
+              Review of the functionality
+            </label>
+            <textarea
+              id="review-note"
+              autoFocus
+              value={note}
+              maxLength={MAX_REVIEW_NOTE}
+              onChange={(e) => setNote(e.target.value)}
+              onKeyDown={(e) => {
+                /* Esc backs out of the note only, not a level up (useCanvasClicks skips a textarea) */
+                if (e.key === 'Escape') {
+                  e.preventDefault()
+                  cancelFlag()
+                } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                  e.preventDefault()
+                  e.currentTarget.form?.requestSubmit()
+                }
+              }}
+              aria-describedby="review-note-keys"
+              placeholder="Expected result, actual result"
+              rows={4}
+              className="mt-1.5 w-full resize-y rounded-[8px] border border-ps-control bg-ps-surface px-3 py-2 text-[14px] leading-5 outline-none focus:border-ps-focus"
+            />
+            <div className="mt-2 flex items-center gap-3">
+              <button type="submit" className={primary} disabled={busy || !note.trim()}>
+                Submit
+              </button>
+              <button type="button" className={tertiary} onClick={cancelFlag}>
+                Cancel
+              </button>
+              <span id="review-note-keys" className="ms-auto text-[12px] text-ps-secondary">
+                {MOD_KEY}Enter to submit
+              </span>
+            </div>
+          </form>
+        ) : (
+          <div className="mt-5 flex gap-3">
+            <button
+              type="button"
+              className={cn(accept, 'flex-1')}
+              disabled={busy || test.status === 'accepted'}
+              onClick={() => void move({ to: 'accepted' })}
+            >
+              {test.status === 'accepted' ? 'Accepted' : 'Accept'}
+            </button>
+            <button
+              ref={flagButton}
+              type="button"
+              className={cn(flag, 'flex-1')}
+              disabled={busy}
+              onClick={() => {
+                setNote(test.status === 'flagged' ? (test.approval?.note ?? '') : '')
+                setFlagging(true)
+              }}
+            >
+              {test.status === 'flagged' ? 'Edit flag' : 'Flag'}
+            </button>
+          </div>
+        )}
+        {!flagging && test.status !== 'to-review' && (
+          /* undoes the decision; a flag's note goes with it, as the server keeps none on a plain review */
+          <button
+            type="button"
+            className={cn(tertiary, '-ms-3 mt-2')}
+            disabled={busy}
+            onClick={() => void move({ to: 'to-review' })}
+          >
+            Move back to review
+          </button>
+        )}
+        {error && <p className="mt-2 text-[13px] text-ps-flagged">{error}</p>}
+
+        {/* the row sits out by the buttons' padding, so the arrows line up with the column's edges */}
+        <div className="-mx-2.5 mt-4 flex items-center justify-between">
+          <button
+            type="button"
+            ref={previousButton}
+            className={cn(tertiary, 'ps-2.5')}
+            disabled={!previous}
+            onClick={() => go('previous', previous)}
+          >
+            <ArrowLeftIcon {...ARROW} />
+            Previous test
+          </button>
+          <button
+            type="button"
+            ref={nextButton}
+            className={cn(tertiary, 'pe-2.5')}
+            disabled={!next}
+            onClick={() => go('next', next)}
+          >
+            Next test
+            <ArrowRightIcon {...ARROW} />
           </button>
         </div>
-      )}
-      {!flagging && test.status !== 'to-review' && (
-        /* undoes the decision; a flag's note goes with it, as the server keeps none on a plain review */
-        <button
-          type="button"
-          className={cn(tertiary, '-ms-3 mt-2')}
-          disabled={busy}
-          onClick={() => void move({ to: 'to-review' })}
-        >
-          Move back to review
-        </button>
-      )}
-      {error && <p className="mt-2 text-[13px] text-ps-flagged">{error}</p>}
 
-      {/* the row sits out by the buttons' padding, so the arrows line up with the column's edges */}
-      <div className="-mx-2.5 mt-4 flex items-center justify-between">
-        <button
-          type="button"
-          ref={previousButton}
-          className={cn(tertiary, 'ps-2.5')}
-          disabled={!previous}
-          onClick={() => go('previous', previous)}
-        >
-          <ArrowLeftIcon {...ARROW} />
-          Previous test
-        </button>
-        <button
-          type="button"
-          ref={nextButton}
-          className={cn(tertiary, 'pe-2.5')}
-          disabled={!next}
-          onClick={() => go('next', next)}
-        >
-          Next test
-          <ArrowRightIcon {...ARROW} />
-        </button>
-      </div>
-
-      {/* the test as the spec writes it: closed at first, a quiet "+ Read the test" that turns to a minus
+        {/* the test as the spec writes it: closed at first, a quiet "+ Read the test" that turns to a minus
           when open */}
-      <details className="group mt-6 border-t border-ps-border">
-        <summary className="mt-2 inline-flex h-10 cursor-pointer list-none items-center gap-1.5 rounded-[4px] text-[14px] text-ps-secondary transition-[color] duration-[120ms] select-none hover:text-ps-text focus-visible:outline-2 focus-visible:outline-ps-focus [&::-webkit-details-marker]:hidden">
-          <PlusIcon size={14} aria-hidden className="shrink-0 group-open:hidden" />
-          <MinusIcon size={14} aria-hidden className="hidden shrink-0 group-open:block" />
-          Read the test
-        </summary>
-        <div className="mt-3 text-[14px] leading-[21px]">
-          {test.description && (
-            <p>
-              <SpecText text={test.description} />
-            </p>
-          )}
-          {test.steps.length > 0 && (
-            <ol className="mt-2 list-decimal ps-5">
-              {test.steps.map((step, i) => (
-                <li key={i}>
-                  <SpecText text={step} />
-                </li>
-              ))}
-            </ol>
-          )}
-          {test.action && (
-            <p className="mt-3 text-[13px] text-ps-secondary">
-              Action under test: <span className="text-ps-text">{test.action}</span>
-            </p>
-          )}
-          {source && (
-            <p className="mt-3 font-mono text-[12px] text-ps-secondary">
-              {source.file} {source.heading}
-            </p>
-          )}
-        </div>
-      </details>
+        <details className="group mt-6 border-t border-ps-border">
+          <summary className="mt-2 inline-flex h-10 cursor-pointer list-none items-center gap-1.5 rounded-[4px] text-[14px] text-ps-secondary transition-[color] duration-[120ms] select-none hover:text-ps-text focus-visible:outline-2 focus-visible:outline-ps-focus [&::-webkit-details-marker]:hidden">
+            <PlusIcon size={14} aria-hidden className="shrink-0 group-open:hidden" />
+            <MinusIcon size={14} aria-hidden className="hidden shrink-0 group-open:block" />
+            Read the test
+          </summary>
+          <div className="mt-3 text-[14px] leading-[21px]">
+            {test.description && (
+              <p>
+                <SpecText text={test.description} />
+              </p>
+            )}
+            {test.steps.length > 0 && (
+              <ol className="mt-2 list-decimal ps-5">
+                {test.steps.map((step, i) => (
+                  <li key={i}>
+                    <SpecText text={step} />
+                  </li>
+                ))}
+              </ol>
+            )}
+            {test.action && (
+              <p className="mt-3 text-[13px] text-ps-secondary">
+                Action under test: <span className="text-ps-text">{test.action}</span>
+              </p>
+            )}
+            {source && (
+              <p className="mt-3 font-mono text-[12px] text-ps-secondary">
+                {source.file} {source.heading}
+              </p>
+            )}
+          </div>
+        </details>
+      </section>
     </div>
   )
 }
@@ -716,9 +781,9 @@ function StateThumbnail({
   height: number
   label: string
 }) {
-  /* the whole screen, as wide as the sidebar's text column (its 20px padding each side): a wider
+  /* the whole screen, as wide as the test card's column (the sidebar's 8px and 12px, the card's 16px each side): a wider
      sidebar shows it bigger; the sidebar's own text keeps its size */
-  const room = useReviewPanel((s) => s.width) - 40
+  const room = useReviewPanel((s) => s.width) - 52
   const scale = Math.min(0.5, room / width)
   const screen = Math.min(height, Math.round((width * 10) / 16))
   const stillHtml = useMemo(() => withoutScripts(html), [html])

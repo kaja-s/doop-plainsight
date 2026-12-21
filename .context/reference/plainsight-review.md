@@ -30,7 +30,7 @@ The stage keeps room for the sidebar and the name tab (`src/plainsight/reviewLay
 
 ## Levels and the sidebar
 
-One sidebar down the right edge (`ReviewSidebar.tsx`), with a soft shadow cast over the canvas, 392px wide until the reviewer drags its left
+One sidebar down the right edge (`ReviewSidebar.tsx`), flush to it in the window's chrome (see "The chrome and area tags"), 392px wide until the reviewer drags its left
 edge (320px up to 800px or 65% of the window; arrow keys move it, a double click resets it, and
 localStorage keeps it); fits and zooms keep clear of it at whatever width it has. A test's screenshot in it shows the whole
 laptop screen (16:10) as wide as the sidebar's text column, up to half the state's own size, so a wider
@@ -60,8 +60,8 @@ every frame's HTML is in: until then the canvas shows a plain light screen with 
 part-read review nor doop's design chrome, so there is nothing to click that the entry would undo. Whether a
 canvas is a review is known only when it arrives, so the browser remembers the canvases it has seen in review
 mode (`ReviewLoading.tsx`); one never opened there shows doop's loading until it arrives. The sidebar has no header of
-its own: the way back up is the breadcrumbs beside the name tab (see "The way back"), and the sidebar's
-heading names the current level.
+its own: the way back up is the breadcrumbs beside the name tab (see "The way back") and, over a group or a
+test, a "‹ All tests" or "‹ the group" link that goes up as Esc does; the sidebar's heading names the current level.
 
 A click on the canvas (`clickAt`): from the app, into the group clicked; in a group, into the test row clicked,
 or into another group; on empty canvas, or outside the test in focus, one level up. Esc goes one level up too.
@@ -169,7 +169,7 @@ read out, before the sidebar moves on; Accept moves on at once. A test from a **
 review mode shows them with the new name).
 
 The overview and each group show a tally at the top of the sidebar: how many tests are to review, accepted
-and flagged. In the overview, a group with flagged tests shows them in its count: one pill in two parts, a red flag and how many are flagged, then accepted of all.
+and flagged. In the overview, a group with flagged tests shows a red dot and how many are flagged before its count.
 
 Three statuses, read from doop's own approval record (`shared/reviewStatus.ts`), so a personal canvas with
 the default statuses needs no workspace:
@@ -202,10 +202,17 @@ Review mode uses test-engineering words. A test's two screens are "Initial state
 changed by the last step". A test whose snapshots predate its text says "Snapshots are older than the latest
 test change. Re-run the snapshots." (`STALE`). Save errors name what failed and what to do.
 
-### The floating sidebar and area tags
+### The chrome and area tags
 
-The sidebar is a floating card like the name tab: 8px in from the top and bottom, 12px from the right
-(`PANEL_GAP`), 12px corners, the tabs' border and shadow, and a grip on its left edge (on hover) to drag its width; the stage keeps that gap clear too. On the
+As in the Dia browser, the window is tinted chrome (`ps-chrome`) and the canvas is the one raised card in it:
+`ReviewChrome` paints the chrome over the stage round a 12px-cornered hole 8px (`CHROME`) in from the window's
+top, bottom and left and running to the sidebar, never in the pointer's way; the stage's insets keep fits in the
+card, and the name tab and zoom buttons sit 8px further in. The sidebar has no card of its own: it is the chrome,
+flush to the right edge, with a grip on its left edge (on hover) to drag its width. Its rows are quiet text on the
+chrome (a soft white under the pointer): area names small and grey in sentence case with the area's dot, a group's
+row its area's tint, its title, a red dot and how many are flagged, and accepted of all; a test's row its status
+dot, title and status. The tally is three soft white tiles. On a test, the rows of the test before and after sit
+round its own (a white pill), and the test itself, from its title to "Read the test", is a white card. On the
 overview every area has its tag (a button that flies to the area, as its heading in the sidebar does): a tag reaches at most to the next one along its row and cuts its name
 short past that (the whole name is its tooltip), and the grid lays a narrow area out at least as wide
 as the middle area, so its tag has room at the zoom that fits the grid.

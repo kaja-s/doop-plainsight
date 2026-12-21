@@ -21,7 +21,7 @@ export function ReviewZoom() {
   const atMin = useCamera((s) => atZoomLimit(s.viewport.zoom, -1))
   const atMax = useCamera((s) => atZoomLimit(s.viewport.zoom, 1))
   return (
-    <div className="absolute bottom-4 left-3 z-40 flex gap-2">
+    <div className="absolute bottom-6 left-5 z-40 flex gap-2">
       <div role="group" aria-label="Zoom" className={cn('flex rounded-[8px]', FLOATING)}>
         <button
           type="button"

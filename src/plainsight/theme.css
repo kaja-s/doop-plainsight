@@ -5,7 +5,9 @@
    Utilities: bg-ps-surface, text-ps-secondary, border-ps-border and so on. */
 @theme {
   /* neutrals, from the page up */
-  --color-ps-page: #f7f7f7; /* the canvas ground and the sidebar */
+  --color-ps-page: #f7f7f7; /* the canvas ground */
+  --color-ps-chrome: #e9edf2; /* the window round the canvas card, and the sidebar in it (as Dia's) */
+  --color-ps-chrome-hover: rgb(255 255 255 / 0.55); /* a row under the pointer on the chrome */
   --color-ps-dot: #e3e3e3; /* the canvas ground's dot grid, faint: halfway from #cfcfcf to the ground */
   --color-ps-surface: #ffffff; /* what sits on it: cards, the name tab, the zoom buttons, inputs */
   --color-ps-block: #f0f0f0; /* a group's block on the canvas, chips and code at rest */

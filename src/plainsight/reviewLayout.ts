@@ -44,21 +44,29 @@ export function setPanelWidth(width: number, keep = false) {
   }
 }
 
-/** the sidebar floats this far in from the canvas's right edge (and 8px from its top and bottom, as the tabs) */
-export const PANEL_GAP = 12
+/** The window's chrome (ReviewChrome): the sidebar sits in it flush to the right edge, and the canvas
+ *  is a rounded card inset this far from the window's top, bottom and left edges, as Dia raises the page. */
+export const CHROME = 8
 
-/** room at the top for the tab with the project's name (8px down, 36px tall) */
-export const REVIEW_TOP_INSET = 52
+/** room at the top for the tab with the project's name (8px into the card, 36px tall) */
+export const REVIEW_TOP_INSET = CHROME + 52
+
+const insets = (panel: number): StageInsets => ({
+  top: REVIEW_TOP_INSET,
+  right: panel + CHROME,
+  bottom: CHROME,
+  left: CHROME,
+})
 
 /** the stage's insets for the sidebar as wide as it is now, read when a fit is worked out */
 export function reviewInsets(): StageInsets {
-  return { top: REVIEW_TOP_INSET, right: useReviewPanel.getState().width + PANEL_GAP, bottom: 0, left: 0 }
+  return insets(useReviewPanel.getState().width)
 }
 
 /** the same, following the sidebar as it is dragged */
 export function useReviewInsets(): StageInsets {
-  const right = useReviewPanel((s) => s.width)
-  return useMemo(() => ({ top: REVIEW_TOP_INSET, right: right + PANEL_GAP, bottom: 0, left: 0 }), [right])
+  const panel = useReviewPanel((s) => s.width)
+  return useMemo(() => insets(panel), [panel])
 }
 
 /** the most a level's fit zooms in: a test's HTML at its own size, never blown up. The camera's glide
