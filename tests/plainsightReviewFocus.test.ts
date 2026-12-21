@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { FrameApproval } from '../shared/types'
 import { holds } from '../src/plainsight/reviewActions'
 import { dropMoves, levelAt, startMove, useReviewFocus } from '../src/plainsight/reviewFocus'
-import { REVIEW_FIT_MAX_ZOOM, REVIEW_INSETS } from '../src/plainsight/reviewLayout'
+import { REVIEW_FIT_MAX_ZOOM, reviewInsets } from '../src/plainsight/reviewLayout'
 import { withoutScripts } from '../src/plainsight/reviewStates'
 import { fitBox } from '../src/lib/viewFit'
 import { MIN_ZOOM } from '../src/lib/layoutZoom'
@@ -13,7 +13,7 @@ import { MIN_ZOOM } from '../src/lib/layoutZoom'
 
 const stage = { width: 1440, height: 900 }
 const fit = (box: { x: number; y: number; width: number; height: number }) =>
-  fitBox(box, stage, REVIEW_INSETS, { min: MIN_ZOOM, max: REVIEW_FIT_MAX_ZOOM })
+  fitBox(box, stage, reviewInsets(), { min: MIN_ZOOM, max: REVIEW_FIT_MAX_ZOOM })
 
 /* a group of one test: the group's frame (its title) above the test, as push_doop lays it out */
 const test = { testId: 'edit:rename', box: { x: 40, y: 120, width: 1600, height: 700 } }

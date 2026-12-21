@@ -108,7 +108,7 @@ import { loadCanvasFonts } from '../lib/customFonts'
 import { t as translate, useT } from '../lib/i18n'
 import { NO_INSETS, type StageInsets } from '../lib/viewFit'
 import { pinTheme } from '../lib/theme'
-import { REVIEW_INSETS } from '../plainsight/reviewLayout'
+import { useReviewInsets } from '../plainsight/reviewLayout'
 import { ReviewTopBar } from '../plainsight/ReviewTopBar'
 import { ReviewZoom } from '../plainsight/ReviewZoom'
 import { ReviewSidebar } from '../plainsight/ReviewSidebar'
@@ -239,6 +239,7 @@ export function CanvasPage({
   const readOnly = useStore((s) => guest || !canEditOpenCanvas(s))
   /* plainsight review mode: the review bar and panel stand in for the design chrome */
   const review = useStore(reviewActive)
+  const reviewInsets = useReviewInsets()
   /* while a review canvas loads, a light screen stands in for the editor (and none of its chrome
      shows), until the review is ready to draw */
   const reviewShell = useReviewShell(canvasId)
@@ -870,7 +871,7 @@ export function CanvasPage({
         )}
         <Stage
           onAddFrame={addFrame}
-          insets={review ? REVIEW_INSETS : stageInsets}
+          insets={review ? reviewInsets : stageInsets}
           bounds={review ? undefined : stageBounds}
           docked={docked && !review}
           panelShortcuts={!isMobile && !layersOpen && !review && <LayersRailToggle docked={docked} />}

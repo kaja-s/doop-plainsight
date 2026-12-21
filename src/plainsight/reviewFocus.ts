@@ -11,7 +11,7 @@ import { MAX_ZOOM, MIN_ZOOM } from '../lib/layoutZoom'
 import { useStore } from '../lib/store'
 import { fitBox } from '../lib/viewFit'
 import { buildReviewModel, type Box, type ReviewModel } from './reviewModel'
-import { REVIEW_FIT_MAX_ZOOM, REVIEW_INSETS } from './reviewLayout'
+import { REVIEW_FIT_MAX_ZOOM, reviewInsets } from './reviewLayout'
 
 export type ReviewFocus = { level: 'app' } | { level: 'group'; groupId: string } | { level: 'test'; testId: string }
 
@@ -62,8 +62,8 @@ export function zoomBy(direction: 1 | -1) {
   if (zooming) cancelAnimationFrame(zooming.raf)
   zooming = null
   const stage = stageViewportSize()
-  const cx = REVIEW_INSETS.left + (stage.width - REVIEW_INSETS.left - REVIEW_INSETS.right) / 2
-  const cy = REVIEW_INSETS.top + (stage.height - REVIEW_INSETS.top - REVIEW_INSETS.bottom) / 2
+  const cx = reviewInsets().left + (stage.width - reviewInsets().left - reviewInsets().right) / 2
+  const cy = reviewInsets().top + (stage.height - reviewInsets().top - reviewInsets().bottom) / 2
   // the world point under the middle stays there at every zoom on the way
   const at = (z: number): Viewport => ({
     x: cx - (cx - from.x) * (z / from.zoom),
@@ -142,7 +142,7 @@ export function clickAt(model: ReviewModel, at: { x: number; y: number }) {
 const FIT_LIMITS = { min: MIN_ZOOM, max: REVIEW_FIT_MAX_ZOOM }
 
 function reviewFit(box: Box): Viewport {
-  return fitBox(box, stageViewportSize(), REVIEW_INSETS, FIT_LIMITS)
+  return fitBox(box, stageViewportSize(), reviewInsets(), FIT_LIMITS)
 }
 
 /* how close to a box's own fit the camera must be to be at its level: a test at nearly its fit
@@ -159,8 +159,8 @@ const SAME_MIDDLE = 8
 
 /** how far a camera is from another, in screen px at the middle of the open stage and in zoom */
 function cameraGap(a: Viewport, b: Viewport, stage: { width: number; height: number }) {
-  const mx = REVIEW_INSETS.left + (stage.width - REVIEW_INSETS.right - REVIEW_INSETS.left) / 2
-  const my = REVIEW_INSETS.top + (stage.height - REVIEW_INSETS.bottom - REVIEW_INSETS.top) / 2
+  const mx = reviewInsets().left + (stage.width - reviewInsets().right - reviewInsets().left) / 2
+  const my = reviewInsets().top + (stage.height - reviewInsets().bottom - reviewInsets().top) / 2
   const world = (v: Viewport) => ({ x: (mx - v.x) / v.zoom, y: (my - v.y) / v.zoom })
   const wa = world(a)
   const wb = world(b)
@@ -170,9 +170,9 @@ function cameraGap(a: Viewport, b: Viewport, stage: { width: number; height: num
 /** The camera is where a glide to the test lands, and nearer that than its group's fit: a reload on a
  *  test in a group of one reads as the test, though the zoom cannot pass its group's. */
 export function atTestFit(vp: Viewport, test: Box, group: Box, stage: { width: number; height: number }) {
-  const toTest = cameraGap(vp, fitBox(test, stage, REVIEW_INSETS, FIT_LIMITS), stage)
+  const toTest = cameraGap(vp, fitBox(test, stage, reviewInsets(), FIT_LIMITS), stage)
   if (toTest.zoom > SAME_ZOOM || toTest.middle > SAME_MIDDLE) return false
-  const toGroup = cameraGap(vp, fitBox(group, stage, REVIEW_INSETS, FIT_LIMITS), stage)
+  const toGroup = cameraGap(vp, fitBox(group, stage, reviewInsets(), FIT_LIMITS), stage)
   return toTest.middle + toTest.zoom * 100 < toGroup.middle + toGroup.zoom * 100
 }
 
@@ -192,10 +192,10 @@ export function levelAt(
   stage: { width: number; height: number },
   now: ReviewFocus,
 ): ReviewFocus {
-  const fitZoom = (box: Box) => fitBox(box, stage, REVIEW_INSETS, FIT_LIMITS).zoom
+  const fitZoom = (box: Box) => fitBox(box, stage, reviewInsets(), FIT_LIMITS).zoom
   const middle = {
-    x: (REVIEW_INSETS.left + (stage.width - REVIEW_INSETS.right - REVIEW_INSETS.left) / 2 - vp.x) / vp.zoom,
-    y: (REVIEW_INSETS.top + (stage.height - REVIEW_INSETS.bottom - REVIEW_INSETS.top) / 2 - vp.y) / vp.zoom,
+    x: (reviewInsets().left + (stage.width - reviewInsets().right - reviewInsets().left) / 2 - vp.x) / vp.zoom,
+    y: (reviewInsets().top + (stage.height - reviewInsets().bottom - reviewInsets().top) / 2 - vp.y) / vp.zoom,
   }
   const nearest = <T extends { box: Box }>(items: T[]) =>
     items.reduce<T | undefined>(

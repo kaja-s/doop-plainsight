@@ -4,7 +4,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { useReviewModel } from './reviewModel'
-import { FLOATING, REVIEW_PANEL_W } from './reviewLayout'
+import { FLOATING, useReviewPanel } from './reviewLayout'
 
 /* what the tab shows, from all of it down: as the room left of the sidebar narrows, the bar goes,
    then the words "tests accepted" (still read out), then the name is cut short (never under
@@ -14,6 +14,7 @@ const NAME_MIN = 64
 
 export function ReviewTopBar() {
   const model = useReviewModel()
+  const panel = useReviewPanel((s) => s.width)
   const room = useRef<HTMLDivElement>(null)
   const ruler = useRef<HTMLDivElement>(null)
   const [fit, setFit] = useState<Fit>('all')
@@ -46,7 +47,7 @@ export function ReviewTopBar() {
     <div
       ref={room}
       className="pointer-events-none absolute top-2 left-3 z-40"
-      style={{ width: `calc(100% - ${REVIEW_PANEL_W + 24}px)` }}
+      style={{ width: `calc(100% - ${panel + 24}px)` }}
     >
       <Tab title={model.title} total={total} accepted={accepted} fit={fit} />
       <div ref={ruler} aria-hidden className="invisible absolute top-0 left-0 w-max">

@@ -28,7 +28,7 @@ import {
   useReviewReady,
 } from './reviewFocus'
 import { useReviewModel, type ReviewGroup, type ReviewModel, type ReviewTest } from './reviewModel'
-import { REVIEW_PANEL_W } from './reviewLayout'
+import { REVIEW_PANEL_MIN, REVIEW_PANEL_W, panelMax, setPanelWidth, useReviewPanel } from './reviewLayout'
 import { statesOf, withoutScripts } from './reviewStates'
 import { SpecText, testSource } from './reviewText'
 
@@ -131,6 +131,7 @@ export function ReviewSidebar() {
   useFollowCamera(review)
   useCanvasClicks(review)
   const aside = useKeepKeyboard(!!review)
+  const width = useReviewPanel((s) => s.width)
   if (!review) return null
   const { level, group, test } = focusedParts(review, focus)
   return (
@@ -139,8 +140,9 @@ export function ReviewSidebar() {
       aria-label="Review"
       data-review-sidebar
       className="absolute inset-y-0 right-0 z-40 flex max-w-full flex-col border-l border-ps-border bg-ps-page text-ps-text"
-      style={{ width: REVIEW_PANEL_W }}
+      style={{ width }}
     >
+      <PanelEdge width={width} />
       <header className="border-b border-ps-border px-5 pt-4 pb-4">
         <nav aria-label="Breadcrumb">
           <ol className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-2 text-[13px] leading-5">
@@ -671,6 +673,80 @@ function StateThumbnail({
         tabIndex={-1}
         className="pointer-events-none block origin-top-left border-0"
         style={{ width, height, transform: `scale(${scale})` }}
+      />
+    </div>
+  )
+}
+
+/** the sidebar's left edge, dragged to make it wider or narrower: a 9px strip over the hairline that
+ *  shows a line under the pointer and while held. Arrow keys move it 16px (Shift: 64px), Home and End
+ *  go to the bounds, and a double click puts it back. The width is kept once the drag ends. */
+function PanelEdge({ width }: { width: number }) {
+  const [held, setHeld] = useState(false)
+  const start = useRef<{ x: number; width: number } | null>(null)
+  useEffect(() => {
+    /* a narrower window takes the sidebar in with it */
+    const fit = () => setPanelWidth(useReviewPanel.getState().width)
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [])
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Sidebar width"
+      aria-valuenow={width}
+      aria-valuemin={REVIEW_PANEL_MIN}
+      aria-valuemax={panelMax()}
+      tabIndex={0}
+      title="Drag to resize · double-click to reset"
+      className="group absolute inset-y-0 -left-[5px] z-10 w-[9px] cursor-col-resize touch-none outline-none"
+      onPointerDown={(e) => {
+        if (e.button !== 0) return
+        e.preventDefault()
+        e.currentTarget.setPointerCapture(e.pointerId)
+        start.current = { x: e.clientX, width }
+        setHeld(true)
+      }}
+      onPointerMove={(e) => {
+        if (!start.current) return
+        /* the edge is on the left: moving it left makes the sidebar wider */
+        setPanelWidth(start.current.width + start.current.x - e.clientX)
+      }}
+      onPointerUp={() => {
+        if (!start.current) return
+        start.current = null
+        setHeld(false)
+        setPanelWidth(useReviewPanel.getState().width, true)
+      }}
+      onPointerCancel={() => {
+        start.current = null
+        setHeld(false)
+      }}
+      onDoubleClick={() => setPanelWidth(REVIEW_PANEL_W, true)}
+      onKeyDown={(e) => {
+        const step = e.shiftKey ? 64 : 16
+        const to =
+          e.key === 'ArrowLeft'
+            ? width + step
+            : e.key === 'ArrowRight'
+              ? width - step
+              : e.key === 'Home'
+                ? REVIEW_PANEL_MIN
+                : e.key === 'End'
+                  ? panelMax()
+                  : null
+        if (to === null) return
+        e.preventDefault()
+        setPanelWidth(to, true)
+      }}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          'absolute inset-y-0 left-[3px] w-[3px] transition-[background-color] duration-[120ms]',
+          held ? 'bg-ps-text' : 'bg-transparent group-hover:bg-ps-border-strong group-focus-visible:bg-ps-focus',
+        )}
       />
     </div>
   )
