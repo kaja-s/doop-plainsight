@@ -268,7 +268,8 @@ export function Stage({
   const fitView = useCallback(
     (el: HTMLElement, box: { x: number; y: number; width: number; height: number }, maxZoom: number) =>
       fitBox(box, { width: el.clientWidth, height: el.clientHeight }, insetsRef.current, {
-        min: MIN_ZOOM,
+        /* plainsight review mode fits a big map (REVIEW_MIN_ZOOM) */
+        min: reviewActive(useStore.getState()) ? REVIEW_MIN_ZOOM : MIN_ZOOM,
         max: Math.min(MAX_ZOOM, maxZoom),
       }),
     [],
