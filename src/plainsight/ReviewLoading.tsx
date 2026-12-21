@@ -64,7 +64,7 @@ export function ReviewLoading() {
           {[0, 160, 320].map((delay) => (
             <span
               key={delay}
-              className="h-3.5 w-[22px] animate-[ps-loading-card_1200ms_ease-in-out_infinite] rounded-[3px] border border-ps-border bg-ps-surface motion-reduce:animate-none"
+              className="h-3.5 w-[22px] animate-[ps-loading-card_1200ms_ease-in-out_infinite] rounded-[3px] bg-ps-secondary opacity-30 motion-reduce:animate-none"
               style={{ animationDelay: `${delay}ms` }}
             />
           ))}
