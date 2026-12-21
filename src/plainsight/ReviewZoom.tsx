@@ -83,7 +83,9 @@ function LayoutSwitch() {
           aria-checked={layout === l.value}
           title={l.hint}
           className={cn(
-            'h-full rounded-[6px] px-3 text-[13px] leading-5 font-medium transition-[background-color,color] duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ps-focus',
+            /* 2px in from the group's 8px corners: 6px. 32px tall; the pointer reaches 4px past top and
+               bottom (40px) */
+            'relative h-full rounded-[6px] px-3 text-[13px] leading-5 font-medium transition-[background-color,color,scale] duration-[120ms] before:absolute before:inset-x-0 before:-inset-y-1 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ps-focus',
             layout === l.value ? 'bg-ps-track text-ps-text' : 'text-ps-secondary hover:bg-ps-soft hover:text-ps-text',
           )}
           onClick={() => setReviewLayout(l.value)}

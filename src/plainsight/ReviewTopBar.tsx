@@ -106,9 +106,14 @@ function Tab({ title, total, accepted, fit }: { title: string; total: number; ac
 }
 
 /* the way back up, next to the tab once a group or a test is in focus: each level above the one in
-   focus is a button that flies back to it; the one in focus is plain text */
-const crumb =
-  'min-w-0 max-w-60 truncate rounded-[5px] px-2 py-1 text-[13px] leading-5 transition-[background-color,color] duration-[120ms]'
+   focus is a button that flies back to it; the one in focus is plain text. A crumb sits 4px in from
+   the bar's 8px corners, so its own are 4px. The text is cut short inside the crumb, not on it, so a
+   button's hit area can reach past its edge (to 40px tall) without being clipped. */
+const crumb = 'flex h-7 min-w-0 max-w-60 items-center rounded-[4px] px-2 text-[13px] leading-5'
+const crumbButton = cn(
+  crumb,
+  'relative text-ps-secondary transition-[background-color,color,scale] duration-[120ms] before:absolute before:inset-x-0 before:-inset-y-1.5 hover:bg-ps-soft hover:text-ps-text active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-ps-focus',
+)
 
 function Crumbs({ model }: { model: ReviewModel }) {
   const focus = useReviewFocus((s) => s.focus)
@@ -124,38 +129,23 @@ function Crumbs({ model }: { model: ReviewModel }) {
       aria-label="Breadcrumb"
       className={cn('pointer-events-auto flex h-9 min-w-0 items-center gap-0.5 rounded-[8px] px-1', FLOATING)}
     >
-      <button
-        type="button"
-        className={cn(
-          crumb,
-          'shrink-0 text-ps-secondary hover:bg-ps-soft hover:text-ps-text focus-visible:outline-2 focus-visible:outline-ps-focus',
-        )}
-        onClick={() => goApp(model)}
-      >
+      <button type="button" className={cn(crumbButton, 'shrink-0')} onClick={() => goApp(model)}>
         All tests
       </button>
       {sep}
       {test ? (
-        <button
-          type="button"
-          title={group.title}
-          className={cn(
-            crumb,
-            'text-ps-secondary hover:bg-ps-soft hover:text-ps-text focus-visible:outline-2 focus-visible:outline-ps-focus',
-          )}
-          onClick={() => goGroup(model, group.id)}
-        >
-          {group.title}
+        <button type="button" title={group.title} className={crumbButton} onClick={() => goGroup(model, group.id)}>
+          <span className="truncate">{group.title}</span>
         </button>
       ) : (
         <span aria-current="location" title={group.title} className={cn(crumb, 'font-semibold text-ps-text')}>
-          {group.title}
+          <span className="truncate">{group.title}</span>
         </span>
       )}
       {test && sep}
       {test && (
         <span aria-current="location" title={test.title} className={cn(crumb, 'font-semibold text-ps-text')}>
-          {test.title}
+          <span className="truncate">{test.title}</span>
         </span>
       )}
     </nav>
