@@ -30,12 +30,12 @@ The stage keeps room for the sidebar and the name tab (`src/plainsight/reviewLay
 
 ## Levels and the sidebar
 
-One sidebar down the right edge (`ReviewSidebar.tsx`), 392px wide until the reviewer drags its left
+One sidebar down the right edge (`ReviewSidebar.tsx`), with a soft shadow cast over the canvas, 392px wide until the reviewer drags its left
 edge (320px up to 800px or 65% of the window; arrow keys move it, a double click resets it, and
 localStorage keeps it); fits and zooms keep clear of it at whatever width it has. A test's screenshot in it shows the whole
 laptop screen (16:10) as wide as the sidebar's text column, up to half the state's own size, so a wider
 sidebar shows it bigger while the sidebar's own text keeps its size; an
-API test's response shows as code (`CodeSnippet.tsx`), the lines its step changed marked; over the canvas only a tab in the top-left corner
+API test's response shows as code (`CodeSnippet.tsx`), the lines its step changed marked and only those, with three lines round them (the first twelve when none changed); a "⌃ N lines" pill on the card's top edge and a "⌄ N lines" pill on its bottom edge, shown on hover and keyboard focus, open the rest above or below; over the canvas only a tab in the top-left corner
 (`ReviewTopBar.tsx`) with the project's name and the progress, "N of M
 tests accepted" with a bar (as the room left of the sidebar narrows, measured against the tab's own width, the
 bar goes, then the words "tests accepted", then the name is cut short, and last the count, so the name always
