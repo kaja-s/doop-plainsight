@@ -18,6 +18,7 @@ import {
   clickAt,
   dropMoves,
   focusedParts,
+  goArea,
   goGroup,
   goTest,
   goUp,
@@ -204,6 +205,8 @@ const ARROW = { size: 14 } as const
 
 function AppLevel({ model }: { model: ReviewModel }) {
   const heading = useLevelHeading()
+  /* an area's heading flies the canvas to the area, as its tag on the canvas does */
+  const areas = useReviewView()?.areas ?? []
   return (
     <div>
       <h2 ref={heading} tabIndex={-1} className={levelHeading}>
@@ -217,19 +220,27 @@ function AppLevel({ model }: { model: ReviewModel }) {
         {model.groups.map((g, i) => {
           /* the area's title above its first group */
           const heading = g.areaTitle && g.areaTitle !== model.groups[i - 1]?.areaTitle ? g.areaTitle : ''
+          const area = heading ? areas.find((a) => a.title === heading && a.cluster === g.cluster) : undefined
           return (
             <div key={g.id}>
               {heading && (
-                <h3 className="mt-3 mb-2 flex items-center gap-2 text-[12px] font-semibold tracking-[0.02em] text-ps-secondary uppercase first:mt-0">
-                  <span
-                    aria-hidden
-                    className="size-2.5 shrink-0 rounded-[3px] border"
-                    style={{
-                      backgroundColor: clusterColors(g.cluster).selected,
-                      borderColor: clusterColors(g.cluster).edge,
-                    }}
-                  />
-                  {heading}
+                <h3 className="mt-2 mb-1 first:mt-0">
+                  <button
+                    type="button"
+                    disabled={!area}
+                    onClick={() => area && goArea(area.box)}
+                    className="-mx-1.5 flex h-8 max-w-full items-center gap-2 rounded-[4px] px-1.5 text-start text-[12px] font-semibold tracking-[0.02em] text-ps-secondary uppercase transition-[background-color,color,scale] duration-[120ms] enabled:hover:bg-ps-soft enabled:hover:text-ps-text enabled:active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-ps-focus"
+                  >
+                    <span
+                      aria-hidden
+                      className="size-2.5 shrink-0 rounded-[3px] border"
+                      style={{
+                        backgroundColor: clusterColors(g.cluster).selected,
+                        borderColor: clusterColors(g.cluster).edge,
+                      }}
+                    />
+                    <span className="min-w-0 truncate">{heading}</span>
+                  </button>
                 </h3>
               )}
               <button
@@ -485,7 +496,7 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
         {movingOn ? 'Flagged. Moving to the next test…' : ''}
       </p>
       {test.status === 'to-review' && test.approval?.reopened && test.approval.note && (
-        <Note label={`${flagLabel(test.approval, userId)}, before this test changed`} text={test.approval.note} />
+        <Note label={earlierFlagLabel(test.approval, userId)} text={test.approval.note} />
       )}
       {test.stale && (
         <p className="mt-4 rounded-[8px] bg-ps-stale-soft px-3 py-2 text-[13px] text-ps-stale-ink">{STALE}</p>
@@ -655,6 +666,15 @@ function useSaveError(status: string) {
 }
 
 /** whose flag a note is: "Your flag", or the flagger's name when it is someone else's */
+/** a flag on a test that has changed since (so it is back to review): whose, and that it was on the
+ *  version before */
+function earlierFlagLabel(approval: FrameApproval, userId: string | undefined) {
+  if (userId && approval.approvedByUserId === userId) return 'You flagged an earlier version of this test'
+  return approval.approvedBy
+    ? `${approval.approvedBy} flagged an earlier version of this test`
+    : 'Flagged on an earlier version of this test'
+}
+
 function flagLabel(approval: FrameApproval, userId: string | undefined) {
   if (userId && approval.approvedByUserId === userId) return 'Your flag'
   return approval.approvedBy ? `Flag from ${approval.approvedBy}` : 'Flag'

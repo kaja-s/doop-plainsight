@@ -183,13 +183,13 @@ the default statuses needs no workspace:
 
 A design change (HTML or size) reopens both: an accepted frame goes back to review as every sign-off does
 (`reopenedRecord`), and a flagged one keeps its note with `reopened: true` and reads To review again
-(`approvalAfterDesignChange`, shared/frameFields.ts). plainsight's `plainsight.py notes` reads the notes
+(`approvalAfterDesignChange`, shared/frameFields.ts), its note under "You flagged an earlier version of this test". plainsight's `plainsight.py notes` reads the notes
 from get_canvas.
 
 ### Step lines and map titles
 
-A test's step is one line from the screen before to the screen after, its label breaking the line and
-an arrowhead touching the next screen. push_doop draws it so, and review mode restyles frames pushed
+A test's step is one line the whole width from the screen before to the screen after, level with their
+middles, its words centred above it and an arrowhead touching the next screen. push_doop draws it so, and review mode restyles frames pushed
 before (`STEP_LINE` in `reviewModel.ts`). On the map a group's title and count are drawn in world px in
 the band over its tests (`MapGroupTitle`, 40% of `groupHead`), so they shrink with the tests, never hide
 and never run onto them. The app's card on the map names the project and its description, without a count.
@@ -206,6 +206,6 @@ test change. Re-run the snapshots." (`STALE`). Save errors name what failed and 
 
 The sidebar is a floating card like the name tab: 8px in from the top and bottom, 12px from the right
 (`PANEL_GAP`), 12px corners, the tabs' border and shadow; the stage keeps that gap clear too. On the
-overview every area has its tag: a tag reaches at most to the next one along its row and cuts its name
-short past that (the whole name is its tooltip), and the grid lays a narrow area out at least 60% as wide
+overview every area has its tag (a button that flies to the area, as its heading in the sidebar does): a tag reaches at most to the next one along its row and cuts its name
+short past that (the whole name is its tooltip), and the grid lays a narrow area out at least as wide
 as the middle area, so its tag has room at the zoom that fits the grid.
