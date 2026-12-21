@@ -41,7 +41,7 @@ export const groupHead = (width: number) => Math.max(120, width * 0.06)
 const GROUP = { pad: 32, gap: 32 }
 const AREA = { head: 150, pad: 48, gap: 48 }
 /** the app's card is sized to the map, so it reads like an area from the overview, not bigger */
-const HUB = { min: 1500, ofStep: 0.9, aspect: 0.5 }
+const HUB = { min: 1500, ofStep: 1.6, aspect: 0.5 }
 
 export interface MapArea {
   title: string
@@ -202,7 +202,8 @@ export function planMap(model: ReviewModel): MapPlan {
     p.cx = Math.cos(a) * r * 1.25
     p.cy = Math.sin(a) * r
   })
-  separate([hub, ...panels], 240)
+  /* room for an area's tag between panels, at the zoom that fits the map */
+  separate([hub, ...panels], Math.max(240, step * 0.3))
 
   const frames = new Map<string, Box>()
   const out: MapArea[] = []
