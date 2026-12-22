@@ -32,7 +32,10 @@ The stage keeps room for the sidebar and the name tab (`src/plainsight/reviewLay
 
 One sidebar down the right edge (`ReviewSidebar.tsx`), flush to it in the window's chrome (see "The chrome and area tags"), 392px wide until the reviewer drags its left
 edge (320px up to 800px or 65% of the window; arrow keys move it, a double click resets it, and
-localStorage keeps it); fits and zooms keep clear of it at whatever width it has. A test's screenshot in it shows the whole
+localStorage keeps it); fits and zooms keep clear of it at whatever width it has. ⌘S (Ctrl+S) hides it in place of
+the browser's Save page, and the canvas card takes the window: the level in view refits to the new room, and a
+"Show sidebar" button in the card's top-right corner (or ⌘S again) brings it back. Hidden is kept in localStorage;
+the sidebar stays mounted while hidden, so a half-written flag note is still there. A test's screenshot in it shows the whole
 laptop screen (16:10) as wide as the sidebar's text column, up to half the state's own size, so a wider
 sidebar shows it bigger while the sidebar's own text keeps its size; an
 API test's response shows as code (`CodeSnippet.tsx`), the lines its step changed marked: a window ten rows tall onto the whole response, opened two rows over the first changed line; a "⌃ N lines" or "⌄ N lines" pill on its top or bottom edge (on hover and keyboard focus) grows it to fifteen rows with a 300 ms glide and lets it scroll, and "Show less" puts it back; over the canvas only a tab in the top-left corner

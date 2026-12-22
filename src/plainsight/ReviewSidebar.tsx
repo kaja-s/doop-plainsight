@@ -5,14 +5,14 @@
    you're on a white pill, and a test's detail its own white card.
    Clicking in it moves the canvas; moving the canvas moves it (reviewFocus.ts). */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeftIcon, ArrowRightIcon, MinusIcon, PlusIcon } from '@/components/ui/icons'
+import { ArrowLeftIcon, ArrowRightIcon, MinusIcon, PanelExpandRightIcon, PlusIcon } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { clusterColors } from './reviewClusters'
 import type { ReviewStatus } from '../../shared/reviewStatus'
 import { MAX_REVIEW_NOTE } from '../../shared/reviewStatus'
 import type { FrameApproval } from '../../shared/types'
 import { authClient } from '../lib/auth'
-import { MOD_KEY } from '../lib/keys'
+import { MOD_KEY, isMenuTarget, pressedKey } from '../lib/keys'
 import { useStore } from '../lib/store'
 import { moveTests, useSaving, type ReviewMove } from './reviewActions'
 import { onReviewClick } from './reviewClick'
@@ -20,6 +20,7 @@ import {
   clickAt,
   dropMoves,
   focusedParts,
+  goApp,
   goArea,
   goGroup,
   goTest,
@@ -37,7 +38,16 @@ import {
   type ReviewModel,
   type ReviewTest,
 } from './reviewModel'
-import { CHROME, REVIEW_PANEL_MIN, REVIEW_PANEL_W, panelMax, setPanelWidth, useReviewPanel } from './reviewLayout'
+import {
+  CHROME,
+  FLOATING,
+  REVIEW_PANEL_MIN,
+  REVIEW_PANEL_W,
+  panelMax,
+  setPanelOpen,
+  setPanelWidth,
+  useReviewPanel,
+} from './reviewLayout'
 import { changedLines, responseOf, statesOf, withoutScripts } from './reviewStates'
 import { CodeSnippet } from './CodeSnippet'
 import { SpecText, testSource } from './reviewText'
@@ -103,6 +113,45 @@ function useCanvasClicks(model: ReviewModel | null) {
   }, [model, areas])
 }
 
+/** ⌘S (Ctrl+S) hides the sidebar and shows it again, in place of the browser's Save page. The level
+ *  in view is refitted to the room the card has now. The keyboard, if it was in the sidebar, goes to
+ *  the "Show sidebar" button, and from there back to the level's heading. */
+function useSidebarToggle(model: ReviewModel | null) {
+  useEffect(() => {
+    if (!model) return
+    const review = model
+    function onKey(e: KeyboardEvent) {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || pressedKey(e) !== 's') return
+      if (e.defaultPrevented || isMenuTarget(e.target)) return
+      e.preventDefault()
+      if (e.repeat) return
+      toggleSidebar(review, !!(e.target as HTMLElement | null)?.closest?.('[data-review-sidebar]'))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [model])
+}
+
+/** hide or show the sidebar and refit the level in view to the card's new room */
+function toggleSidebar(model: ReviewModel, fromSidebar: boolean) {
+  const open = !useReviewPanel.getState().open
+  setPanelOpen(open)
+  const { level, group, test } = focusedParts(model, useReviewFocus.getState().focus)
+  const refit = () =>
+    level === 'test' && test
+      ? goTest(model, test.testId)
+      : level === 'group' && group
+        ? goGroup(model, group.id)
+        : goApp(model)
+  /* the button that brought it back goes away: the keyboard goes on to the level's heading */
+  const fromShow = !!document.activeElement?.closest('[data-review-show]')
+  refit()
+  requestAnimationFrame(() => {
+    if (open && fromShow) document.querySelector<HTMLElement>('[data-review-sidebar] h2[tabindex="-1"]')?.focus()
+    if (!open && fromSidebar) document.querySelector<HTMLElement>('[data-review-show]')?.focus()
+  })
+}
+
 /** The keyboard was in the sidebar and what held it went away (a button a save turned off, then
  *  replaced: Accept all, Move back once another tab moved the test back): it goes to the level's
  *  heading, not the page. A click or a Tab out of the sidebar lets it go. */
@@ -143,17 +192,22 @@ export function ReviewSidebar() {
   const review = ready ? model : null
   useFollowCamera(review)
   useCanvasClicks(review)
+  useSidebarToggle(review)
   const aside = useKeepKeyboard(!!review)
   const width = useReviewPanel((s) => s.width)
+  const open = useReviewPanel((s) => s.open)
   if (!review) return null
   const { group, test } = focusedParts(review, focus)
   return (
     <>
-      <ReviewChrome width={width} />
+      <ReviewChrome width={open ? width : CHROME} />
+      {!open && <ShowSidebar model={review} />}
+      {/* hidden, not gone: a note half written in it is still there when it comes back */}
       <aside
         ref={aside}
         aria-label="Review"
         data-review-sidebar
+        hidden={!open}
         className="absolute inset-y-0 right-0 z-40 flex max-w-[calc(100%-24px)] flex-col text-ps-text"
         style={{ width }}
       >
@@ -170,6 +224,26 @@ export function ReviewSidebar() {
         </div>
       </aside>
     </>
+  )
+}
+
+/** in the card's top-right corner while the sidebar is hidden: brings it back, as ⌘S does */
+function ShowSidebar({ model }: { model: ReviewModel }) {
+  return (
+    <button
+      type="button"
+      data-review-show
+      aria-label="Show sidebar"
+      aria-keyshortcuts="Meta+S Control+S"
+      title={`Show sidebar (${MOD_KEY}S)`}
+      onClick={() => toggleSidebar(model, false)}
+      className={cn(
+        'absolute top-4 right-5 z-40 grid size-9 place-items-center rounded-[8px] text-ps-text transition-[background-color] duration-[120ms] before:absolute before:-inset-0.5 hover:bg-ps-soft active:bg-ps-track focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ps-focus',
+        FLOATING,
+      )}
+    >
+      <PanelExpandRightIcon size={16} aria-hidden />
+    </button>
   )
 }
 

@@ -30,7 +30,37 @@ function storedPanel() {
   }
 }
 
-export const useReviewPanel = create<{ width: number }>(() => ({ width: storedPanel() }))
+const OPEN_KEY = 'plainsight:review-panel-open'
+
+function storedOpen() {
+  try {
+    return localStorage.getItem(OPEN_KEY) !== 'false'
+  } catch {
+    return true
+  }
+}
+
+/** the sidebar's width, and whether it shows: ⌘S (Ctrl+S) hides it and the canvas card takes the
+ *  window; the same keys or the card's "Show sidebar" button bring it back. Both are kept. */
+export const useReviewPanel = create<{ width: number; open: boolean }>(() => ({
+  width: storedPanel(),
+  open: storedOpen(),
+}))
+
+/** the room the sidebar takes from the window: its width, or none while it is hidden */
+export const panelRoom = (s: { width: number; open: boolean }) => (s.open ? s.width : 0)
+
+/** the room the "Show sidebar" button takes at the card's right while the sidebar is hidden */
+export const SHOW_ROOM = 48
+
+export function setPanelOpen(open: boolean) {
+  useReviewPanel.setState({ open })
+  try {
+    localStorage.setItem(OPEN_KEY, String(open))
+  } catch {
+    /* private mode: it lasts the visit */
+  }
+}
 
 export function setPanelWidth(width: number, keep = false) {
   const w = clampPanel(width)
@@ -60,12 +90,12 @@ const insets = (panel: number): StageInsets => ({
 
 /** the stage's insets for the sidebar as wide as it is now, read when a fit is worked out */
 export function reviewInsets(): StageInsets {
-  return insets(useReviewPanel.getState().width)
+  return insets(panelRoom(useReviewPanel.getState()))
 }
 
 /** the same, following the sidebar as it is dragged */
 export function useReviewInsets(): StageInsets {
-  const panel = useReviewPanel((s) => s.width)
+  const panel = useReviewPanel(panelRoom)
   return useMemo(() => insets(panel), [panel])
 }
 

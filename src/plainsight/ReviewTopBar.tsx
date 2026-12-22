@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { focusedParts, goApp, goGroup, useReviewFocus } from './reviewFocus'
 import { useReviewModel, type ReviewModel } from './reviewModel'
-import { CHROME, FLOATING, useReviewPanel } from './reviewLayout'
+import { CHROME, FLOATING, SHOW_ROOM, panelRoom, useReviewPanel } from './reviewLayout'
 
 /* what the tab shows, from all of it down: as the room left of the sidebar narrows, the bar goes,
    then the words "tests accepted" (still read out), then the name is cut short (never under
@@ -15,7 +15,8 @@ const NAME_MIN = 64
 
 export function ReviewTopBar() {
   const model = useReviewModel()
-  const panel = useReviewPanel((s) => s.width)
+  /* with the sidebar hidden, its "Show sidebar" button sits in the card's top-right corner */
+  const panel = useReviewPanel((s) => (s.open ? panelRoom(s) : SHOW_ROOM))
   const room = useRef<HTMLDivElement>(null)
   const ruler = useRef<HTMLDivElement>(null)
   const [fit, setFit] = useState<Fit>('all')
