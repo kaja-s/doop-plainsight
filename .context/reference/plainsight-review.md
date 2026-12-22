@@ -216,7 +216,7 @@ card, and the name tab and zoom buttons sit 8px further in. The sidebar has no c
 flush to the right edge, with a grip on its left edge (on hover) to drag its width. Its rows are quiet text on the
 chrome (a soft white under the pointer): area names small and grey in sentence case with the area's dot, a group's
 row its area's tint, its title, a red dot and how many are flagged, and accepted of all; a test's row its status
-dot, title and status. The tally is three soft white tiles. On a test, the rows of the test before and after sit
+dot, title and status. The tally is three soft white tiles, on the same left edge as the text and the rows' text (as is the test's white card). On a test, the rows of the test before and after sit
 round its own (a white pill), and the test itself, from its title to "Read the test", is a white card. On the
 overview every area has its tag (a button that flies to the area, as its heading in the sidebar does): a tag reaches at most to the next one along its row and cuts its name
 short past that (the whole name is its tooltip), and the grid lays a narrow area out at least as wide

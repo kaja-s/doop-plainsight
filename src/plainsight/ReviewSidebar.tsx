@@ -294,7 +294,8 @@ const tertiary = cn(
 const row =
   'flex min-h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-start text-[14px] transition-[background-color,box-shadow] duration-[120ms] hover:bg-ps-chrome-hover focus-visible:outline-2 focus-visible:outline-ps-focus'
 const current = 'bg-ps-surface shadow-[0_1px_2px_rgba(16,24,40,0.06),0_1px_3px_rgba(16,24,40,0.08)] hover:bg-ps-surface'
-/* the column's text sits in line with the rows' text */
+/* the column's one left edge: text, the tiles and the test's card sit on it, in line with the rows' text
+   (a row's pill, shown under the pointer or for the one you're on, reaches past it to the column's edge) */
 const inset = 'px-2.5'
 
 /** "‹ All tests" over a group, "‹ the group" over a test: one level up, as Esc */
@@ -404,7 +405,7 @@ function Count({ accepted, total, flagged = 0 }: { accepted: number; total: numb
 function Tally({ tests }: { tests: ReviewTest[] }) {
   const count = (status: ReviewStatus) => tests.filter((t) => t.status === status).length
   return (
-    <dl className="mt-3 grid grid-cols-3 gap-1.5">
+    <dl className="mx-2.5 mt-3 grid grid-cols-3 gap-1.5">
       {(['to-review', 'accepted', 'flagged'] as const).map((status) => (
         <div key={status} className="rounded-[10px] bg-ps-chrome-hover px-2.5 py-2">
           <dt className="flex items-center gap-1.5 text-[12px] leading-4 text-ps-secondary">
@@ -601,7 +602,7 @@ function TestLevel({ model, test }: { model: ReviewModel; test: ReviewTest }) {
       )}
       <section
         aria-label="The test"
-        className="mt-2 rounded-[12px] bg-ps-surface p-4 shadow-[0_1px_2px_rgba(16,24,40,0.06),0_1px_3px_rgba(16,24,40,0.08)]"
+        className="mx-2.5 mt-2 rounded-[12px] bg-ps-surface p-4 shadow-[0_1px_2px_rgba(16,24,40,0.06),0_1px_3px_rgba(16,24,40,0.08)]"
       >
         <div className="flex items-start gap-3">
           <h2 ref={heading} tabIndex={-1} className={cn(levelHeading, 'min-w-0 flex-1')}>
