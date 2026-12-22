@@ -133,6 +133,8 @@ const schema = {
   AUTH_IP_HEADERS: list({ default: [] }),
   AUTH_TRUSTED_PROXIES: list({ default: [] }),
   SIGNUP_EMAIL_DOMAINS: list({ default: [] }),
+  /* single addresses let in besides SIGNUP_EMAIL_DOMAINS (a guest on gmail.com without opening gmail.com) */
+  SIGNUP_EMAILS: list({ default: [] }),
   ADMIN_EMAILS: list({ default: [] }),
   REQUIRE_EMAIL_VERIFICATION: bool({ default: true }),
   OIDC_ISSUER: str({ default: undefined }),

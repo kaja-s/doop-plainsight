@@ -597,7 +597,8 @@ email is printed to the server log, links included — the flows still work in d
 
 Set `SIGNUP_EMAIL_DOMAINS=jointhetroops.com` to restrict new accounts to one email domain, or use a
 comma-separated list for several domains. Matching is case-insensitive and exact; existing accounts
-are unaffected. Leave it unset to keep public signup open.
+are unaffected. Leave it unset to keep public signup open. `SIGNUP_EMAILS=guest@gmail.com` lets single addresses in besides those
+domains (comma-separated), without opening their whole domain.
 
 Set `REQUIRE_EMAIL_VERIFICATION=false` to let people in before they verify — the link is still
 emailed, it just stops gating sign-in. Admin promotion is deliberately not part of that trade:

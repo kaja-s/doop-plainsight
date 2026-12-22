@@ -54,6 +54,7 @@ const ADMIN_EMAILS = env.ADMIN_EMAILS.map((s) => s.toLowerCase())
 
 /** Empty means public signup; otherwise only exact email domains may register. */
 const SIGNUP_EMAIL_DOMAINS = env.SIGNUP_EMAIL_DOMAINS.map((s) => s.toLowerCase().replace(/^@/, '')).filter(Boolean)
+const SIGNUP_EMAILS = env.SIGNUP_EMAILS.map((s) => s.trim().toLowerCase()).filter(Boolean)
 
 /**
  * Whether an unverified account may sign in. Set REQUIRE_EMAIL_VERIFICATION
@@ -461,13 +462,14 @@ async function linkVerifiedProviderEmail(profile: {
  * generic providers alike, as of better-auth 1.7.29) redirects back to /auth
  * with ?error=<code>&error_description=<message>, and only for an error that
  * carries a code: one without is answered as a bare 400 in the middle of the
- * provider round trip. AuthPage.tsx shows the description.
+ * provider round trip. AuthPage.tsx shows the description. SIGNUP_EMAILS lets
+ * single addresses in besides the domains; it restricts nothing on its own.
  */
 function assertSignupDomainAllowed(email: string): void {
   if (!SIGNUP_EMAIL_DOMAINS.length) return
   const lowered = email.toLowerCase()
   const domain = lowered.slice(lowered.lastIndexOf('@') + 1)
-  if (SIGNUP_EMAIL_DOMAINS.includes(domain)) return
+  if (SIGNUP_EMAIL_DOMAINS.includes(domain) || SIGNUP_EMAILS.includes(lowered)) return
   throw new APIError('BAD_REQUEST', {
     code: 'SIGNUP_RESTRICTED',
     message: `Sign up is restricted to ${SIGNUP_EMAIL_DOMAINS.map((d) => `@${d}`).join(', ')} email addresses.`,
